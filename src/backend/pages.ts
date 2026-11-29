@@ -1,5 +1,5 @@
-import {promises as fs} from "fs";
-import {basename} from "path";
+import {promises as fs} from "node:fs";
+import {basename} from "node:path";
 import sharp from "sharp";
 import type {ProcessPage} from "../native/logic.ts";
 import type {Page} from "../native/types.ts";
@@ -19,12 +19,22 @@ const writeThumbnail = async (tmpPath: string, id: number, image: string | Uint8
       .toBuffer(),
   );
 
-/** Stores a scanned or imported image as a new page, with a thumbnail for the page list. */
-export const savePage = async (tmpPath: string, id: number, image: Uint8Array): Promise<Page> => {
-  const {width, height} = await sharp(image).metadata(); // reads the header only
+// Page ids are also file names, so they stay unique when pages come in the same millisecond.
+let lastId = 0;
+export const newPageId = () => (lastId = Math.max(Date.now(), lastId + 1));
+
+/**
+ * Stores a scanned or imported image as a new page, as it is (the bytes of a JPEG stay those bytes), with a
+ * thumbnail for the page list. `dpi`: its resolution, when known (else the image's own, if it says).
+ */
+export const savePage = async (tmpPath: string, image: Uint8Array, dpi?: number): Promise<Page> => {
+  const {width, height, density} = await sharp(image).metadata(); // reads the header only
   if (!width || !height) throw new Error("Unsupported image");
+  const id = newPageId();
   await Promise.all([fs.writeFile(idToPng(tmpPath, id), image), writeThumbnail(tmpPath, id, image)]);
-  return {id, original: {width, height}};
+  // an image's own resolution, unless it is a camera's 72 (or none): then the book's, when it is exported
+  const resolution = dpi ?? (density && density >= 100 ? Math.round(density) : undefined);
+  return {id, original: {width, height}, ...(resolution && {dpi: resolution})};
 };
 
 /** Creates thumbnails for pages saved before the app made them. */

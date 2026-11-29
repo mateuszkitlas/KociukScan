@@ -6,23 +6,28 @@ clean PDF or DjVu. Built with Electron, React and TypeScript, and the user inter
 buttons, icons, selects, dialogs, status bar and look. Scanning goes through
 [scanner-to-buffer](https://github.com/mateuszkitlas/scanner-to-buffer), image
 processing through [sharp](https://sharp.pixelplumbing.com/), PDF output through
-[PDFKit](https://pdfkit.org/) and DjVu output through [DjVuLibre](https://djvu.sourceforge.net/).
+[PDFKit](https://pdfkit.org/), DjVu output and input through [DjVuLibre](https://djvu.sourceforge.net/), and PDF
+input through [Poppler](https://poppler.freedesktop.org/).
 
 ## Features
 
 - **Scan** one page, or **scan many** in a loop with a beep and a configurable pause
   between pages, so you can turn the page while it waits.
-- **Import** existing page images (PNG, JPEG, …) or a **PDF** (the settings' Project): drop
-  the files or pick them. PDF pages are rendered with [pdf.js](https://mozilla.github.io/pdf.js/)
-  at the DPI from the settings, so you can re-crop and straighten an existing scan.
+- **Import** the pages of a **PDF** or a **DjVu**, or page images (PNG, JPEG, …): the toolbar's import button, or
+  drop the files on the window. Each page is read from its file when its turn comes (a big book is never in memory
+  whole), at its own resolution and without loss: a scanned PDF page is taken out as the PDF stores it (a JPEG
+  stays the very same JPEG), other PDF pages are drawn at the resolution of their images, DjVu pages are decoded
+  at full resolution. So you can re-crop and straighten an existing scan, or see how DjVu compresses it.
 - **Straighten** each page by turning it in 0.25º/0.5º steps, or by 90º/180º.
 - **Crop** with one frame size for the whole book. You move the frame on each page,
   and a page without its own position inherits it from the page two before, so left
   and right pages line up.
 - **Contrast** correction for the whole book.
 - **Duplicate**, **delete** and **re-scan** single pages.
-- **Export** to PDF or DjVu, with progress and the time left. The file is written only
-  when every page is done, so stopping an export leaves no half-written book.
+- **Export** to PDF or DjVu, with progress and the time left; the status bar then shows the file's size. The
+  file is written only when every page is done, so stopping an export leaves no half-written book. Every page
+  keeps its resolution (scanned at, or as its file had it), which gives its size on paper. DjVu pages are encoded
+  in colour or grey (c44), or black and white (cjb2, far smaller for text; also lossy), as the settings say.
 
 The project (page list, crop and rotation) is saved automatically and restored on the
 next start.
@@ -30,8 +35,10 @@ next start.
 ## Requirements
 
 - Node.js and npm (tested with Node 25); the build uses Vite and runs on Electron 45
-- For DjVu export, DjVuLibre's `c44` and `djvm` tools: `sudo apt install djvulibre-bin`
-  on Debian/Ubuntu, `brew install djvulibre` on macOS, or the DjVuLibre installer on Windows
+- For DjVu export and import, DjVuLibre (`c44`, `cjb2`, `djvm`, `ddjvu`, `djvused`): `sudo apt install
+  djvulibre-bin` on Debian/Ubuntu, `brew install djvulibre` on macOS, or the DjVuLibre installer on Windows
+- For PDF import, Poppler (`pdfinfo`, `pdfimages`, `pdftoppm`): `sudo apt install poppler-utils`, `brew install
+  poppler`, or Poppler for Windows
 - A scanner supported by scanner-to-buffer:
   - Linux: SANE (`scanimage` must find your scanner)
   - Windows: WIA
@@ -70,12 +77,12 @@ sidebar at the right (drag its edge to make it wider or narrower), and the statu
 1. In the settings' **Scanner**: press the magnifier to look for scanners and choose one (or leave "The first
    one found"), choose the resolution, and the **pause** that "scan many" waits between pages.
 2. Scan pages with the circle (one page) or the triangle (many pages, one after another; press it again
-   to stop).
+   to stop), or import them with the arrow into a tray (press it again to stop).
 3. Click a page at the left. Drag the crop frame into place (tick **The crop frame can be resized** in
    the settings to change its size), and straighten the page with the turn buttons or the arrow keys.
    A page number in red is a page with no changes of its own yet: it takes them from the page two before.
-4. Press **PDF** or **DjVu** to export. While it runs, the status bar shows how far it is and the time
-   left, and the button stops it.
+4. Press **PDF** or **DjVu** to export (the settings' **Export** chooses how DjVu encodes). While it runs, the
+   status bar shows how far it is and the time left, and the button stops it; then the file's size.
 
 ## Keyboard shortcuts
 

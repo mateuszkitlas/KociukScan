@@ -13,6 +13,8 @@ const createWindow = () => {
     backgroundColor: "#0a0907",
     webPreferences: {preload: join(here, "preload.cjs")},
   });
+  // a file dropped outside the page's own handling would replace the app (src/frontend/main.tsx stops it too)
+  win.webContents.on("will-navigate", (event) => event.preventDefault());
   win.webContents.openDevTools();
   win.setMenuBarVisibility(false);
   void win.loadFile(join(here, "renderer", "index.html"));

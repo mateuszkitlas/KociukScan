@@ -1,4 +1,4 @@
-import {defaultPageProps, type Book, type ExportFormat, type FullPage, type Page} from "./types.ts";
+import {defaultPageProps, type Book, type ExportFormat, type ExportResult, type FullPage, type Page} from "./types.ts";
 
 export type State = StateCommon & StateUnion;
 
@@ -9,6 +9,8 @@ export type StateCommon = {
   allowPageResize: boolean;
   /** the scanner chosen in the settings (none: the first one found) */
   device?: string;
+  /** the last book written, for its size */
+  exported?: ExportResult;
 };
 
 export type StateUnion =
@@ -17,6 +19,14 @@ export type StateUnion =
       kind: "exporting";
       format: ExportFormat;
       processedPages: number;
+      startedAt: number;
+    }
+  | {
+      kind: "importing";
+      /** the file being read (none yet: being chosen) */
+      file?: string;
+      done: number;
+      total: number;
       startedAt: number;
     };
 

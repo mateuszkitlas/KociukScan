@@ -1,18 +1,17 @@
-import {execFile} from "child_process";
-import {constants, createWriteStream, promises as fs} from "fs";
-import {cpus, tmpdir} from "os";
-import {basename, delimiter, join} from "path";
-import {finished} from "stream/promises";
-import {promisify} from "util";
+import {createWriteStream, promises as fs} from "node:fs";
+import {tmpdir} from "node:os";
+import {basename, join} from "node:path";
+import {finished} from "node:stream/promises";
 import {dialog} from "electron";
 import open from "open";
 import pdfkit from "pdfkit";
 import type {Sharp} from "sharp";
-import {type ProcessPage, processPages} from "../native/logic.ts";
-import type {Book, ExportFormat} from "../native/types.ts";
-import {has, toError} from "../native/utils.ts";
+import {processPages, type ProcessPage} from "../native/logic.ts";
+import type {Book, DjvuEncoding, ExportFormat, ExportResult} from "../native/types.ts";
 import {broadcast} from "./broadcast.ts";
 import {renderPage} from "./pages.ts";
+import {findTools, runTool} from "./tools.ts";
+import {inOrder} from "./work.ts";
 
 interface ExportJob {
   tmpPath: string;
@@ -27,41 +26,16 @@ const formats: Record<ExportFormat, {name: string; extension: string}> = {
   djvu: {name: "DjVu document", extension: "djvu"},
 };
 
-// sharp works on libuv's 4 threads; for DjVu each page also runs its own c44 process.
-const parallelPages = Math.max(1, Math.min(4, cpus().length - 1));
-
-/**
- * Renders pages, `parallelPages` at a time, and hands the results to `add` in page order.
- * Returns false when `stop` ended it early.
- */
-const renderInOrder = async <T>(
+/** pages rendered a few at a time, added in order, each told to the page */
+const renderInOrder = <T>(
   pages: ProcessPage[],
   render: (page: ProcessPage, idx: number) => Promise<T>,
   add: (result: T, page: ProcessPage) => void,
   stop: () => boolean,
-) => {
-  const queue: Promise<T>[] = [];
-  let next = 0;
-  const startNext = () => {
-    if (next >= pages.length) return;
-    const idx = next++;
-    const result = render(pages[idx], idx);
-    result.catch(() => undefined); // awaited in order below, so a failure ahead is not unhandled
-    queue.push(result);
-  };
-  try {
-    for (let i = 0; i < parallelPages; i++) startNext();
-    for (let idx = 0; idx < pages.length; idx++) {
-      if (stop()) return false;
-      add(await (queue.shift() as Promise<T>), pages[idx]);
-      startNext();
-      broadcast("exportProgress", idx + 1);
-    }
-    return true;
-  } finally {
-    await Promise.allSettled(queue);
-  }
-};
+) => inOrder(pages, render, add, stop, (done) => broadcast("exportProgress", done));
+
+/** a page's size in points (1/72 inch), from its pixels and resolution */
+const points = (pixels: number, dpi: number) => (pixels * 72) / dpi;
 
 const writePdf = async (path: string, job: ExportJob) => {
   const doc = new pdfkit({autoFirstPage: false, font: job.fontPath});
@@ -73,7 +47,10 @@ const writePdf = async (path: string, job: ExportJob) => {
     const complete = await renderInOrder(
       processPages(job.book),
       (page) => renderPage(job.tmpPath, page).png().toBuffer(),
-      (png, {crop}) => doc.addPage({margin: 0, size: [crop.width, crop.height]}).image(png),
+      (png, {crop, dpi}) => {
+        const [width, height] = [points(crop.width, dpi), points(crop.height, dpi)];
+        doc.addPage({margin: 0, size: [width, height]}).image(png, 0, 0, {width, height});
+      },
       () => job.aborted() || out.errored !== null,
     );
     doc.end();
@@ -81,49 +58,6 @@ const writePdf = async (path: string, job: ExportJob) => {
     return complete;
   } finally {
     out.destroy();
-  }
-};
-
-// Apps started from the desktop get a short PATH, and the DjVuLibre installer leaves it alone.
-const extraToolDirs: Partial<Record<NodeJS.Platform, string[]>> = {
-  darwin: ["/opt/homebrew/bin", "/usr/local/bin"],
-  win32: ["C:\\Program Files\\DjVuLibre", "C:\\Program Files (x86)\\DjVuLibre"],
-};
-
-const findTool = async (name: string) => {
-  const file = process.platform === "win32" ? `${name}.exe` : name;
-  const dirs = [...(process.env.PATH ?? "").split(delimiter), ...(extraToolDirs[process.platform] ?? [])];
-  for (const dir of dirs.filter(Boolean)) {
-    const path = join(dir, file);
-    if (
-      await fs.access(path, constants.X_OK).then(
-        () => true,
-        () => false,
-      )
-    )
-      return path;
-  }
-};
-
-const findDjvuTools = async () => {
-  const [c44, djvm] = await Promise.all([findTool("c44"), findTool("djvm")]);
-  if (!c44 || !djvm) {
-    throw new Error(
-      "DjVu export needs DjVuLibre. Install it and try again: " +
-        "sudo apt install djvulibre-bin (Linux), brew install djvulibre (macOS) " +
-        "or the DjVuLibre installer (Windows).",
-    );
-  }
-  return {c44, djvm};
-};
-
-const execFileAsync = promisify(execFile);
-const runTool = async (path: string, args: string[], cwd?: string) => {
-  try {
-    await execFileAsync(path, args, {cwd});
-  } catch (e) {
-    const stderr = has(e, "stderr", "string") ? e.stderr.trim() : "";
-    throw new Error(`${basename(path)} failed: ${stderr || toError(e).message}`);
   }
 };
 
@@ -139,7 +73,30 @@ const toPnm = async (image: Sharp) => {
   return Buffer.concat([Buffer.from(header, "ascii"), data]);
 };
 
-const writeDjvu = async (path: string, job: ExportJob, tools: Awaited<ReturnType<typeof findDjvuTools>>) => {
+/** Encodes the image as a binary PBM, black where it is darker than the middle grey, which cjb2 reads. */
+const toPbm = async (image: Sharp) => {
+  const {data, info} = await image.toColourspace("b-w").raw().toBuffer({resolveWithObject: true});
+  const {width, height} = info;
+  const row = Math.ceil(width / 8);
+  const bits = Buffer.alloc(row * height);
+  for (let y = 0; y < height; y++) {
+    const line = y * width;
+    for (let x = 0; x < width; x++) if (data[line + x] < 128) bits[y * row + (x >> 3)] |= 0x80 >> (x & 7);
+  }
+  return Buffer.concat([Buffer.from(`P4\n${width} ${height}\n`, "ascii"), bits]);
+};
+
+const djvuTools = (encoding: DjvuEncoding) =>
+  encoding === "color"
+    ? findTools(["c44", "djvm"], "DjVu export", "djvu")
+    : findTools(["cjb2", "djvm"], "DjVu export", "djvu");
+
+const writeDjvu = async (
+  path: string,
+  job: ExportJob,
+  encoding: DjvuEncoding,
+  tools: Partial<Record<"c44" | "cjb2" | "djvm", string>>,
+) => {
   const dir = await fs.mkdtemp(join(tmpdir(), "kociukscan-"));
   try {
     const pageFiles: string[] = [];
@@ -147,17 +104,26 @@ const writeDjvu = async (path: string, job: ExportJob, tools: Awaited<ReturnType
       processPages(job.book),
       async (page, idx) => {
         const name = String(idx).padStart(5, "0");
-        const pnm = join(dir, `${name}.pnm`);
-        await fs.writeFile(pnm, await toPnm(renderPage(job.tmpPath, page)));
-        await runTool(tools.c44, ["-dpi", String(job.book.dpi), pnm, join(dir, `${name}.djvu`)]);
-        await fs.rm(pnm);
+        const djvu = join(dir, `${name}.djvu`);
+        const dpi = String(Math.round(page.dpi));
+        if (encoding === "color") {
+          const pnm = join(dir, `${name}.pnm`);
+          await fs.writeFile(pnm, await toPnm(renderPage(job.tmpPath, page)));
+          await runTool(tools.c44 as string, ["-dpi", dpi, pnm, djvu]);
+          await fs.rm(pnm);
+        } else {
+          const pbm = join(dir, `${name}.pbm`);
+          await fs.writeFile(pbm, await toPbm(renderPage(job.tmpPath, page)));
+          await runTool(tools.cjb2 as string, ["-dpi", dpi, ...(encoding === "bw-lossy" ? ["-lossy"] : []), pbm, djvu]);
+          await fs.rm(pbm);
+        }
         return `${name}.djvu`;
       },
       (file) => pageFiles.push(file),
       job.aborted,
     );
     // Relative page names keep the command line short (Windows allows 32k characters).
-    if (complete) await runTool(tools.djvm, ["-c", path, ...pageFiles], dir);
+    if (complete) await runTool(tools.djvm as string, ["-c", path, ...pageFiles], dir);
     return complete;
   } finally {
     await fs.rm(dir, {recursive: true, force: true});
@@ -165,12 +131,13 @@ const writeDjvu = async (path: string, job: ExportJob, tools: Awaited<ReturnType
 };
 
 /**
- * Asks where to save the book and writes it there. The file is replaced only when every page
- * is done, and then opened in the default viewer.
+ * Asks where to save the book and writes it there. The file is replaced only when every page is done, and then
+ * opened in the default viewer. Returns what was written (nothing: cancelled or stopped).
  */
-export const exportBook = async (format: ExportFormat, job: ExportJob) => {
+export const exportBook = async (format: ExportFormat, job: ExportJob): Promise<ExportResult | undefined> => {
   if (!job.book.pages.length) throw new Error("There are no pages to export.");
-  const djvuTools = format === "djvu" ? await findDjvuTools() : undefined; // before the dialog
+  const encoding = job.book.djvu ?? "color";
+  const tools = format === "djvu" ? await djvuTools(encoding) : undefined; // before the dialog
   const {name, extension} = formats[format];
   const {canceled, filePath} = await dialog.showSaveDialog({
     defaultPath: `Book.${extension}`,
@@ -179,11 +146,13 @@ export const exportBook = async (format: ExportFormat, job: ExportJob) => {
   if (canceled || !filePath) return;
   const partPath = `${filePath}.part`;
   try {
-    const complete = djvuTools ? await writeDjvu(partPath, job, djvuTools) : await writePdf(partPath, job);
+    const complete = tools ? await writeDjvu(partPath, job, encoding, tools) : await writePdf(partPath, job);
     if (!complete) return;
     await fs.rename(partPath, filePath);
   } finally {
     await fs.rm(partPath, {force: true}).catch(() => undefined);
   }
+  const {size} = await fs.stat(filePath);
   await open(filePath);
+  return {file: basename(filePath), bytes: size, pages: job.book.pages.length};
 };

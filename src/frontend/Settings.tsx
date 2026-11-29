@@ -1,11 +1,10 @@
 // The sidebar at the right: the scanner (which one, its resolution, the pause of "Scan many"), how the pages look
-// (contrast, the crop frame), and the project (pages imported, or all deleted).
+// (contrast, the crop frame), the export (how DjVu encodes), and the project (all its pages deleted).
 import {useState, type ReactNode} from "react";
 import {Button, IconButton} from "../../kit/ui/Button.tsx";
-import {Dialog} from "../../kit/ui/Dialog.tsx";
 import {Select, type SelectOption} from "../../kit/ui/Select.tsx";
+import type {DjvuEncoding} from "../native/types.ts";
 import {deleteAllPages} from "./actions.ts";
-import {ImportPages} from "./ImportPages.tsx";
 import type {StatePair} from "./state.ts";
 import styles from "./Settings.module.css";
 
@@ -84,8 +83,25 @@ const Scanner = ({state, set}: StatePair) => {
   );
 };
 
+const DJVU_ENCODINGS: SelectOption<DjvuEncoding>[] = [
+  {
+    value: "color",
+    label: "Colour or grey (c44)",
+    description: "Wavelets (IW44): photos and pictures keep their tones; the biggest files",
+  },
+  {
+    value: "bw",
+    label: "Black and white (cjb2)",
+    description: "Each page black and white (JB2), cut at the middle grey: far smaller for text",
+  },
+  {
+    value: "bw-lossy",
+    label: "Black and white, lossy (cjb2 -lossy)",
+    description: "As black and white, letters that look alike drawn the same: smaller still",
+  },
+];
+
 export const Settings = ({state, set, width}: StatePair & {width: number}) => {
-  const [importing, setImporting] = useState(false);
   const count = state.book.pages.length;
   return (
     <aside className={styles.settings} style={{width}} data-area="settings">
@@ -113,24 +129,28 @@ export const Settings = ({state, set, width}: StatePair & {width: number}) => {
           The crop frame can be resized (on every page)
         </label>
       </Section>
+      <Section title="Export">
+        <Field label="DjVu" title="How the DjVu export encodes the pages">
+          <Select
+            className={styles.grow}
+            value={state.book.djvu ?? "color"}
+            options={DJVU_ENCODINGS}
+            label="DjVu encoding"
+            onChange={(djvu) => set.book({djvu})}
+          />
+        </Field>
+        <Note>Each page keeps its own resolution: scanned at, or as its file had it.</Note>
+      </Section>
       <Section title="Project">
         <Note>
           {count === 1 ? "1 page" : `${count} pages`}, kept in {state.tmpPath}
         </Note>
         <div className={styles.buttons}>
-          <Button onClick={() => setImporting(true)} disabled={state.kind !== "nothing"}>
-            Import images or a PDF
-          </Button>
           <Button onClick={() => void deleteAllPages(set, count)} disabled={!count || state.kind !== "nothing"}>
             Delete all pages
           </Button>
         </div>
       </Section>
-      {importing && (
-        <Dialog title="Import pages" onClose={() => setImporting(false)}>
-          <ImportPages state={state} set={set} />
-        </Dialog>
-      )}
     </aside>
   );
 };

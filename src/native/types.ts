@@ -5,9 +5,18 @@ export interface Book {
   /** the crop frame's size, the same on every page */
   width: number;
   height: number;
+  /** the resolution pages are scanned at (and the export's, for pages from before pages kept their own) */
   dpi: number;
   color: Color;
+  /** how DjVu export encodes the pages (none: "color") */
+  djvu?: DjvuEncoding;
 }
+
+/**
+ * "color": c44, wavelets (IW44) for colour and grey pages, photos too; "bw": cjb2, each page black and white (JB2),
+ * far smaller for text; "bw-lossy": cjb2 -lossy, smaller still (similar letters drawn the same)
+ */
+export type DjvuEncoding = "color" | "bw" | "bw-lossy";
 
 export interface Color {
   contrast: number;
@@ -22,6 +31,8 @@ export interface Page {
   id: number;
   props?: PageProps;
   original: {width: number; height: number};
+  /** its resolution: scanned at, or as its file had it (none: the book's) */
+  dpi?: number;
 }
 
 export interface PageProps {
@@ -47,3 +58,10 @@ export const defaultPageProps: PageProps = {
 };
 
 export type ExportFormat = "pdf" | "djvu";
+
+/** a book written: where, how big */
+export interface ExportResult {
+  file: string;
+  bytes: number;
+  pages: number;
+}

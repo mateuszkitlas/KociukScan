@@ -3,7 +3,7 @@ import {Button, IconButton} from "../../kit/ui/Button.tsx";
 import type {IconName} from "../../kit/ui/Icon.tsx";
 import {Toolbar, ToolbarSeparator, ToolbarSpacer, ToolbarTitle} from "../../kit/ui/Toolbar.tsx";
 import type {ExportFormat} from "../native/types.ts";
-import {deletePage, exportBook, formatNames, scanAgain, scanMany, scanOne} from "./actions.ts";
+import {deletePage, exportBook, formatNames, importFiles, scanAgain, scanMany, scanOne} from "./actions.ts";
 import type {StatePair} from "./state.ts";
 import styles from "./App.module.css";
 
@@ -55,6 +55,18 @@ export const AppToolbar = (props: StatePair) => {
         pressed={state.kind === "scanning many"}
         disabled={!idle && state.kind !== "scanning many"}
         onClick={state.kind === "scanning many" ? () => void set.invoke("scanAbort") : () => void scanMany(props)}
+      />
+      <IconButton
+        icon="download"
+        title={
+          state.kind === "importing"
+            ? "Stop importing (the pages imported so far stay)"
+            : "Import pages: a PDF or a DjVu, page by page at full quality, or images (or drop the files on the window)"
+        }
+        usage="import"
+        pressed={state.kind === "importing"}
+        disabled={!idle && state.kind !== "importing"}
+        onClick={state.kind === "importing" ? () => void set.invoke("abortImport") : () => void importFiles(set)}
       />
       <ToolbarSeparator />
       <IconButton

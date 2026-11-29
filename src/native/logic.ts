@@ -6,6 +6,8 @@ export const scaleByPage = (page: {original: {width: number}}) => 850 / page.ori
 /** One page of the book as the exporter renders it, in the page image's own pixels. */
 export interface ProcessPage {
   id: number;
+  /** its pixels per inch: the page's own, or the book's */
+  dpi: number;
   rotate: number;
   contrast: number;
   crop: {left: number; top: number; width: number; height: number};
@@ -16,6 +18,7 @@ export const processPages = (book: Book): ProcessPage[] =>
     const scale = scaleByPage(page);
     return {
       id: page.id,
+      dpi: page.dpi ?? book.dpi,
       rotate: page.props.rotate,
       contrast: mergeColor(page, book).contrast,
       crop: {

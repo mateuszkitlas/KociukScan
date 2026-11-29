@@ -54,9 +54,20 @@ export const deleteAllPages = async (set: SetState, count: number) => {
 
 /** asks where to save the book (the main process's dialog), then writes it there */
 export const exportBook = async (set: SetState, format: ExportFormat) => {
-  set({kind: "exporting", format, processedPages: 0, startedAt: Date.now()});
+  set({kind: "exporting", format, processedPages: 0, startedAt: Date.now(), exported: undefined});
   try {
-    await set.invoke("exportBook", format);
+    const exported = await set.invoke("exportBook", format);
+    if (exported) set({exported});
+  } finally {
+    set({kind: "nothing"});
+  }
+};
+
+/** pages from PDF, DjVu or image files (none given: chosen in the main process's dialog), added as they come */
+export const importFiles = async (set: SetState, paths?: string[]) => {
+  set({kind: "importing", done: 0, total: 0, startedAt: Date.now()});
+  try {
+    await set.invoke("importFiles", paths);
   } finally {
     set({kind: "nothing"});
   }

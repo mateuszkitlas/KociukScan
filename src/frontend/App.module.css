@@ -1,9 +1,27 @@
 /* the window (App.tsx): the toolbar, the row of the page list, the page and the settings, the status bar */
 .app {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
   background: var(--background);
+}
+
+/* files dragged over the window: they will be imported */
+.app[data-dropping]::after {
+  content: "Drop to import";
+  position: absolute;
+  inset: 0;
+  z-index: 800;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--linen);
+  background: #0a0907b3;
+  color: var(--foreground);
+  font-size: 18px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  pointer-events: none;
 }
 
 .main {

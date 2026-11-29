@@ -1,22 +1,25 @@
-import {promises as fs} from "fs";
-import {join} from "path";
-import {ipcMain} from "electron";
+import {promises as fs} from "node:fs";
+import {join} from "node:path";
+import {dialog, ipcMain} from "electron";
 import * as STB from "scanner-to-buffer";
 import type {Book, ExportFormat} from "../native/types.ts";
 import {type AnyFun, type SRecord, registerEndpoints, sleep} from "../native/utils.ts";
 import {broadcast} from "./broadcast.ts";
 import {exportBook} from "./export.ts";
 import {jsonFile} from "./files.ts";
+import {importFiles, importFormats} from "./import.ts";
 import {createMissingThumbnails, savePage} from "./pages.ts";
 
 type State = {
   scanning?: "many" | "one";
   abortExport: boolean;
+  abortImport: boolean;
   book: Book;
 };
 
 const state: State = {
   abortExport: false,
+  abortImport: false,
   book: {
     delay: 5,
     pages: [],
@@ -27,17 +30,33 @@ const state: State = {
   },
 };
 
-// Page ids are also file names, so they stay unique when pages come in the same millisecond.
-let lastId = 0;
-const newId = () => (lastId = Math.max(Date.now(), lastId + 1));
+/** the files to import, chosen in the system's dialog */
+const askFiles = async () => {
+  const all = Object.values(importFormats).flat();
+  const {canceled, filePaths} = await dialog.showOpenDialog({
+    title: "Import pages",
+    properties: ["openFile", "multiSelections"],
+    filters: [
+      {name: "PDF, DjVu or images", extensions: [...all, ...all.map((e) => e.toUpperCase())]},
+      {name: "PDF", extensions: importFormats.pdf},
+      {name: "DjVu", extensions: importFormats.djvu},
+      {name: "Images", extensions: importFormats.image},
+    ],
+  });
+  return canceled ? [] : filePaths;
+};
 
 const endpoints = async (app: Electron.App) => {
   const rootPath = app.getAppPath();
   const tmpPath = join(rootPath, "tmp");
   await fs.mkdir(tmpPath, {recursive: true});
   const bookFile = jsonFile<Book>(join(tmpPath, "book.json"));
-  const save = (image: Uint8Array) => savePage(tmpPath, newId(), image);
-  const scan = (device?: string) => STB.scan({dpi: state.book.dpi, format: "png", device});
+  /** a page from the scanner, which says the resolution it was scanned at */
+  const scan = async (device?: string) => {
+    const dpi = state.book.dpi;
+    return {image: await STB.scan({dpi, format: "png", device}), dpi};
+  };
+  const save = ({image, dpi}: {image: Uint8Array; dpi: number}) => savePage(tmpPath, image, dpi);
 
   return {
     init: async () => {
@@ -50,7 +69,20 @@ const endpoints = async (app: Electron.App) => {
         book: state.book,
       };
     },
-    scanFromFiles: (images: Uint8Array[]) => Promise.all(images.map((image) => save(image))),
+    /** pages from files (none given: the user chooses them), told to the page one by one as they come */
+    importFiles: async (paths?: string[]) => {
+      state.abortImport = false;
+      const files = paths?.length ? paths : await askFiles();
+      if (!files.length) return 0;
+      return importFiles(files, {
+        tmpPath,
+        dpi: state.book.dpi,
+        aborted: () => state.abortImport,
+        add: (page) => broadcast("importedPage", page),
+        progress: (progress) => broadcast("importProgress", progress),
+      });
+    },
+    abortImport: () => (state.abortImport = true),
     scanOne: async (device?: string) => {
       if (state.scanning) throw "already scanning";
       state.scanning = "one";
@@ -65,9 +97,9 @@ const endpoints = async (app: Electron.App) => {
       state.scanning = "many";
       try {
         while (state.scanning === "many") {
-          const image = await scan(device);
+          const scanned = await scan(device);
           if (state.scanning !== "many") break;
-          broadcast("newPage", await save(image));
+          broadcast("newPage", await save(scanned));
           await sleep(state.book.delay);
         }
       } finally {
