@@ -1,5 +1,5 @@
 // This device's camera as the scanner (a phone's, in the launcher's page). Each photo goes to the computer as it is
-// taken, the camera's own JPEG at its full resolution, and comes back as a page (the service adds it).
+// taken, at the largest size the camera gives, and comes back as a page (the service adds it).
 //
 // Where the page may use the camera itself (https: the tunnel; localhost): its picture over the whole screen, a page
 // taken with the shutter, or, for "many", one every `delay` seconds (the book's pause, as the scanner's Scan many: the
@@ -20,17 +20,57 @@ import styles from "./Camera.module.css";
 
 type Mode = NonNullable<StatePair["state"]["camera"]>;
 
-/** a photo at the camera's full resolution where the browser can take one (Chrome), else the picture's frame */
-const photo = async (track: MediaStreamTrack, video: HTMLVideoElement): Promise<Blob> => {
+// The camera's picture at the largest size it gives: a browser opens it small (640×480) unless asked, and cuts it
+// down to what it was asked for, each side on its own (asked 4096×4096, a 4624×3472 camera gave 4096×3472). So it
+// is asked for more than any side it has, the same both ways (a phone held upright turns the picture): the browser
+// takes its largest picture, whole. Where a photo is a frame of the picture (Firefox, Safari), the frame is that big.
+
+/** more than any camera's side (a 200 MP phone camera's is 16320) */
+const ASKED = 16384;
+
+/** the camera as a browser opens it: the back one, at the largest it gives */
+const LARGEST: MediaTrackConstraints = {
+  facingMode: {ideal: "environment"},
+  width: {ideal: ASKED},
+  height: {ideal: ASKED},
+};
+
+/** where the browser tells the camera's sizes and one is larger still (not a phone's), that one */
+const atLargest = async (track: MediaStreamTrack) => {
+  const {width, height} = track.getCapabilities?.() ?? {};
+  const side = Math.max(width?.max ?? 0, height?.max ?? 0);
+  if (side <= ASKED) return;
+  await track.applyConstraints({width: {ideal: side}, height: {ideal: side}}).catch(() => undefined);
+};
+
+type Photographer = {take: () => Promise<Blob>; size: string};
+
+/** how photos are taken: the larger of the camera's own still photo, where the browser takes one (Chrome's
+ * ImageCapture: on a phone at the camera's full resolution, larger than its picture), and a frame of its picture */
+const photographer = async (track: MediaStreamTrack, video: HTMLVideoElement): Promise<Photographer> => {
+  const sized = (width = 0, height = 0) =>
+    width && height ? `${width}×${height} (${((width * height) / 1e6).toFixed(1)} MP)` : "";
+  const framed = () => frame(video);
+  const {width = 0, height = 0} = track.getSettings();
   if (typeof ImageCapture === "function") {
     try {
       const capture = new ImageCapture(track);
       const {imageWidth, imageHeight} = await capture.getPhotoCapabilities();
-      return await capture.takePhoto({imageWidth: imageWidth?.max, imageHeight: imageHeight?.max});
+      const largest = {imageWidth: imageWidth?.max ?? 0, imageHeight: imageHeight?.max ?? 0};
+      if (largest.imageWidth * largest.imageHeight >= width * height)
+        return {
+          take: () => capture.takePhoto(largest).catch(framed),
+          size: sized(largest.imageWidth, largest.imageHeight),
+        };
     } catch {
-      // a frame of the picture instead
+      // frames of the picture instead
     }
   }
+  return {take: framed, size: sized(width, height)};
+};
+
+/** the picture's frame as it is now, at its full size */
+const frame = (video: HTMLVideoElement): Promise<Blob> => {
   const canvas = document.createElement("canvas");
   canvas.width = video.videoWidth;
   canvas.height = video.videoHeight;
@@ -85,26 +125,27 @@ const Shutter = ({onClick, disabled, children}: {onClick: () => void; disabled?:
 const LiveCamera = ({state, set, close}: StatePair & {close: () => void}) => {
   const camera = state.camera ?? {mode: "one"};
   const video = useRef<HTMLVideoElement>(null);
-  const [track, setTrack] = useState<MediaStreamTrack>();
+  const [shooter, setShooter] = useState<Photographer>();
   const [auto, setAuto] = useState(camera.mode === "many");
   const [left, setLeft] = useState<number>();
   const {send, counted} = useSend(set, camera);
   const done = useLatest(close);
 
-  // the back camera, as sharp as it gives; the screen kept on
+  // the back camera, as large as it gives; the screen kept on
   useEffect(() => {
     let stream: MediaStream | undefined;
     let gone = false;
     navigator.mediaDevices
-      .getUserMedia({
-        audio: false,
-        video: {facingMode: {ideal: "environment"}, width: {ideal: 4096}, height: {ideal: 4096}},
-      })
-      .then((opened) => {
+      .getUserMedia({audio: false, video: LARGEST})
+      .then(async (opened) => {
         stream = opened;
-        if (gone) return opened.getTracks().forEach((t) => t.stop());
-        if (video.current) video.current.srcObject = opened;
-        setTrack(opened.getVideoTracks()[0]);
+        const [track] = opened.getVideoTracks();
+        const element = video.current;
+        if (gone || !track || !element) return opened.getTracks().forEach((t) => t.stop());
+        await atLargest(track);
+        element.srcObject = opened;
+        const taker = await photographer(track, element);
+        if (!gone) setShooter(taker);
       })
       .catch((e) => {
         void tell(`The camera did not open: ${toError(e).message}`, {title: "Camera"});
@@ -119,15 +160,15 @@ const LiveCamera = ({state, set, close}: StatePair & {close: () => void}) => {
   }, [done]);
 
   const take = useLatest(async () => {
-    if (!track || !video.current) return;
-    send(new File([await photo(track, video.current)], `photo-${Date.now()}.jpg`, {type: "image/jpeg"}));
+    if (!shooter) return;
+    send(new File([await shooter.take()], `photo-${Date.now()}.jpg`, {type: "image/jpeg"}));
     if (camera.mode === "one") done.current();
   });
 
   // "many": a photo every `delay` seconds (at least one), counted down
   const delay = Math.max(1, state.book.delay);
   useEffect(() => {
-    if (!auto || !track) return;
+    if (!auto || !shooter) return;
     let seconds = delay;
     const shown = setTimeout(() => setLeft(seconds));
     const timer = setInterval(() => {
@@ -142,8 +183,8 @@ const LiveCamera = ({state, set, close}: StatePair & {close: () => void}) => {
       clearTimeout(shown);
       clearInterval(timer);
     };
-  }, [auto, track, delay, take]);
-  const countdown = auto && track ? left : undefined;
+  }, [auto, shooter, delay, take]);
+  const countdown = auto && shooter ? left : undefined;
 
   return (
     <>
@@ -152,6 +193,11 @@ const LiveCamera = ({state, set, close}: StatePair & {close: () => void}) => {
         <IconButton icon="close" title="Close the camera" onClick={close} />
         <span className={styles.count}>
           {counted(camera.mode === "many" ? `One every ${delay} s` : "Take the page")}
+          {shooter?.size && (
+            <span className={styles.size} title="The size each photo is taken at: the largest this camera gives">
+              {shooter.size}
+            </span>
+          )}
         </span>
         {camera.mode === "many" && (
           <IconButton
@@ -161,7 +207,7 @@ const LiveCamera = ({state, set, close}: StatePair & {close: () => void}) => {
             onClick={() => setAuto(!auto)}
           />
         )}
-        <Shutter disabled={!track} onClick={() => void take.current()}>
+        <Shutter disabled={!shooter} onClick={() => void take.current()}>
           {countdown === undefined ? undefined : String(countdown)}
         </Shutter>
       </div>

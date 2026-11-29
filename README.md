@@ -59,10 +59,12 @@ changes at once; pages scanned, imported or photographed go into the book on the
 On a phone (a narrow touch screen) the window is the toolbar (it scrolls), one of the pages, the page or the
 settings (the tabs at the bottom), and the status bar. Its camera is its scanner (the settings' Device: "This
 device's camera"; the computer's scanners are there too): the circle takes one photo, the triangle one every pause
-seconds while you turn the pages, the arrow imports files from the phone. Each photo goes to the computer as the
-camera took it (its full resolution, its JPEG as it is) and comes back as a page. On https (the tunnel) the page shows
-the camera's picture itself; on plain http (the launcher's address in the local network), where a page may not, each
-photo is taken in the phone's camera app. The crop frame is dragged with a finger.
+seconds while you turn the pages, the arrow imports files from the phone. Each photo goes to the computer at the
+largest size the camera gives and comes back as a page. On https (the tunnel) the page shows the camera's picture
+itself, its size under the count: in Chrome each photo is the camera's own, at its full resolution; in Firefox (which
+takes no photos itself) a frame of the picture, the largest the camera streams. On plain http (the launcher's address
+in the local network), where a page may not use the camera, each photo is taken in the phone's camera app, as that
+app is set (its JPEG as it is). The crop frame is dragged with a finger.
 
 ## Getting started
 
