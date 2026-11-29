@@ -1,5 +1,5 @@
 {
-  "typescript.tsdk": "node_modules\\typescript\\lib",
+  "typescript.tsdk": "node_modules/typescript/lib",
   "cSpell.words": [
     "brakepoint",
     "fontkit",
@@ -29,5 +29,5 @@
   },
   "[css]": {
     "editor.defaultFormatter": "vscode.css-language-features"
-  },
+  }
 }

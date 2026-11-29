@@ -1,0 +1,14 @@
+/* the current page's place (page.tsx): the crop frame's handles are placed in it */
+.stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--letterbox);
+}
+
+.empty {
+  margin: 0;
+  padding: 24px;
+  color: var(--muted);
+}

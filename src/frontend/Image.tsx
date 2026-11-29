@@ -1,27 +1,4 @@
-export const getPixelsByAngle = (
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  angle: number,
-) => {
-  const radians = (angle * Math.PI) / 180;
-  const sin = Math.sin(radians);
-  const cos = Math.cos(radians);
-  const w2 = width / 2;
-  const h2 = height / 2;
-  const f = (a: number, b: number) => ({
-    x: x + w2 - w2 * cos * a + h2 * sin * b,
-    y: y + h2 - w2 * sin * a - h2 * cos * b,
-  });
-  const z = [f(1, 1), f(-1, 1), f(-1, -1), f(1, -1)]; // [tl, tr, br, bl]
-  return {
-    minX: Math.min(...z.map(x => x.x)),
-    minY: Math.min(...z.map(x => x.y)),
-    maxX: Math.max(...z.map(x => x.x)),
-    maxY: Math.max(...z.map(x => x.y)),
-  };
-};
+import {getPixelsByAngle} from "../native/logic.ts";
 
 export const Image = (props: {
   rotate: number;
@@ -47,7 +24,7 @@ export const Image = (props: {
   return (
     <img
       src={props.src}
-      onError={e => {
+      onError={(e) => {
         const img = e.currentTarget;
         if (props.fallbackSrc && img.getAttribute("src") !== props.fallbackSrc) {
           img.src = props.fallbackSrc;

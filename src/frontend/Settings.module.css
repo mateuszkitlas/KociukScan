@@ -1,0 +1,92 @@
+/* the settings' sidebar (Settings.tsx): sections one under another, scrolled when they do not fit */
+.settings {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background: var(--panel-solid);
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--linen) 30%, transparent) transparent;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 12px 14px;
+  border-bottom: 1px solid var(--stroke);
+}
+
+.title {
+  margin: 0;
+  padding: 12px 0 4px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+/* a label, and its control filling the rest of the row */
+.field {
+  display: grid;
+  grid-template-columns: minmax(70px, 32%) 1fr;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.label {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.grow {
+  flex: 1;
+}
+
+.value {
+  min-width: 3.5em;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.range {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  cursor: pointer;
+}
+
+.note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

@@ -7,26 +7,10 @@
       "script": "watch",
       "isBackground": true,
       "problemMatcher": {
-        "owner": "typescript",
-        "source": "typescript",
-        "applyTo": "allDocuments",
-        "fileLocation": "absolute",
-        "severity": "error",
-        "pattern": [
-          {
-            "regexp": "\\[tsl\\] (ERROR|WARNING) in (.*)?\\((\\d+),(\\d+)\\)",
-            "severity": 1,
-            "file": 2,
-            "line": 3,
-            "column": 4
-          },
-          {
-            "regexp": "\\s*TS(\\d+):\\s*(.*)$",
-            "code": 1,
-            "message": 2
-          }
-        ]
+        "owner": "vite",
+        "pattern": {"regexp": "^error during build:\\s*(.*)$", "message": 1},
+        "background": {"activesBegin": "build started", "endsPattern": "built in"}
       }
-    },
+    }
   ]
 }

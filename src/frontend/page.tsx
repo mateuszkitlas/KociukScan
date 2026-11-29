@@ -1,22 +1,35 @@
-import { Color, Page } from "../native/types.mjs";
-import { getPixelsByAngle, Image } from "./Image.js";
-import { scaleByPage } from "../native/logic.mjs";
-import { ResizableDragger } from "./ResizableDragger.js";
-import { useMainPageSize, offset } from "./offset.mjs";
-import { StatePair } from "./state.mjs";
-import { calcScale, idToPng, pick } from "../native/utils.mjs";
-import { className } from "./react.mjs";
+// The current page, as big as its place allows, with its crop frame to move (and resize).
+import {useLayoutEffect, useRef, useState, type RefObject} from "react";
+import {getPixelsByAngle, scaleByPage} from "../native/logic.ts";
+import {mergeColor, type FullPage} from "../native/types.ts";
+import {calcScale, idToPng, pick} from "../native/utils.ts";
+import {Image} from "./Image.tsx";
+import {ResizableDragger} from "./ResizableDragger.tsx";
+import type {StatePair} from "./state.ts";
+import styles from "./page.module.css";
 
-const MoveResize = ({ page, set, state }: StatePair & { page: Page.Full }) => {
+/** an element's size, as it changes */
+const useSize = (ref: RefObject<HTMLElement | null>) => {
+  const [size, setSize] = useState({width: 0, height: 0});
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => setSize({width: element.clientWidth, height: element.clientHeight}));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ref]);
+  return size;
+};
+
+const MoveResize = ({
+  page,
+  set,
+  state,
+  place,
+}: StatePair & {page: FullPage; place: {width: number; height: number}}) => {
   const sbp = scaleByPage(page);
-  const boundaries = getPixelsByAngle(
-    0,
-    0,
-    page.original.width * sbp,
-    page.original.height * sbp,
-    page.props.rotate,
-  );
-  const zoom = calcScale(useMainPageSize(), {
+  const boundaries = getPixelsByAngle(0, 0, page.original.width * sbp, page.original.height * sbp, page.props.rotate);
+  const zoom = calcScale(place, {
     width: boundaries.maxX - boundaries.minX,
     height: boundaries.maxY - boundaries.minY,
   });
@@ -26,7 +39,7 @@ const MoveResize = ({ page, set, state }: StatePair & { page: Page.Full }) => {
       <Image
         src={idToPng(state.tmpPath, page.id)}
         scale={sbp * zoom}
-        contrast={Color.merge(page, state.book).contrast}
+        contrast={mergeColor(page, state.book).contrast}
         rotate={page.props.rotate}
         {...page.original}
         x={0}
@@ -45,8 +58,19 @@ const MoveResize = ({ page, set, state }: StatePair & { page: Page.Full }) => {
   );
 };
 
-export const CurrentPage = (props: StatePair & { page?: Page.Full }) => (
-  <div {...className("current-page")} style={{ left: offset.x, top: offset.y }}>
-    {props.page ? <MoveResize {...props} page={props.page} /> : null}
-  </div>
-);
+export const CurrentPage = (props: StatePair) => {
+  const place = useRef<HTMLDivElement>(null);
+  const size = useSize(place);
+  const page = props.state.cPageFull;
+  return (
+    <main ref={place} className={styles.stage} data-area="page">
+      {page && size.width > 0 ? (
+        <MoveResize {...props} page={page} place={size} />
+      ) : (
+        <p className={styles.empty}>
+          {props.state.book.pages.length ? "Choose a page at the left." : "Scan a page to start."}
+        </p>
+      )}
+    </main>
+  );
+};

@@ -1,0 +1,32 @@
+/* the window (App.tsx): the toolbar, the row of the page list, the page and the settings, the status bar */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--background);
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* the export's progress in the status bar: its words, then its bar */
+.progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* the window has no frame of its own: it is moved by the toolbar, whose controls stay controls */
+.toolbar {
+  /* eslint-disable-next-line css/no-invalid-properties -- Electron's own */
+  -webkit-app-region: drag;
+}
+
+.toolbar button,
+.toolbar input {
+  /* eslint-disable-next-line css/no-invalid-properties -- Electron's own */
+  -webkit-app-region: no-drag;
+}

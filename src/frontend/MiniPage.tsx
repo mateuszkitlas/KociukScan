@@ -1,13 +1,15 @@
-import { memo } from "react";
-import { Page } from "../native/types.mjs";
-import { Image } from "./Image.js";
-import { scaleByPage } from "../native/logic.mjs";
-import { SetState } from "./state.mjs";
-import { calcScale, idToPng, idToThumbnail, shallowEqual } from "../native/utils.mjs";
-import { className, mouse } from "./react.mjs";
+// The page list at the left: each page cropped as it will be exported, its number marked while it has no changes
+// of its own (it inherits the page's two before), the current one in the accent.
+import {memo, useEffect, useRef} from "react";
+import {scaleByPage} from "../native/logic.ts";
+import {mergeColor, type FullPage} from "../native/types.ts";
+import {calcScale, idToPng, idToThumbnail, shallowEqual} from "../native/utils.ts";
+import {Image} from "./Image.tsx";
+import type {SetState, StatePair} from "./state.ts";
+import styles from "./PageList.module.css";
 
 type Props = {
-  page: Page.Full;
+  page: FullPage;
   tmpPath: string;
   /** Crop frame size. */
   width: number;
@@ -16,15 +18,29 @@ type Props = {
   set: SetState;
 };
 
-const MiniPageView = ({ page, tmpPath, width, height, contrast, set }: Props) => {
-  const scale = calcScale({ width: 100, height: 100 }, { width, height });
+/** the largest a page is drawn in the list */
+const BOX = 100;
+
+const MiniPageView = ({page, tmpPath, width, height, contrast, set}: Props) => {
+  const scale = calcScale({width: BOX, height: BOX}, {width, height});
+  const button = useRef<HTMLButtonElement>(null);
+  // the arrow keys move to a page that may be out of sight
+  const current = page.current;
+  useEffect(() => {
+    if (current) button.current?.scrollIntoView({block: "nearest"});
+  }, [current]);
   return (
-    <div
-      onClick={mouse(() => set({ cPageIdx: page.idx }))}
-      {...className("page", { current: page.current })}
+    <button
+      ref={button}
+      type="button"
+      className={styles.page}
+      data-current={page.current || undefined}
+      aria-current={page.current || undefined}
+      title={page.touched ? `Page ${page.idx + 1}` : `Page ${page.idx + 1}: as the page two before it`}
+      onClick={() => set({cPageIdx: page.idx})}
     >
-      <div style={{ width: width * scale, height: height * scale, overflow: "hidden" }}>
-        <div style={{ transform: `scale(${scale})` }}>
+      <div style={{width: width * scale, height: height * scale, overflow: "hidden"}}>
+        <div style={{transform: `scale(${scale})`}}>
           <div
             style={{
               width,
@@ -32,35 +48,48 @@ const MiniPageView = ({ page, tmpPath, width, height, contrast, set }: Props) =>
               marginLeft: (-width * (1 - scale)) / 2,
               marginTop: (-height * (1 - scale)) / 2,
             }}
-            children={
-              <Image
-                src={idToThumbnail(tmpPath, page.id)}
-                fallbackSrc={idToPng(tmpPath, page.id)}
-                lazy
-                scale={scaleByPage(page)}
-                contrast={contrast}
-                rotate={page.props.rotate}
-                width={page.original.width}
-                height={page.original.height}
-                x={-page.props.x}
-                y={-page.props.y}
-              />
-            }
-          />
+          >
+            <Image
+              src={idToThumbnail(tmpPath, page.id)}
+              fallbackSrc={idToPng(tmpPath, page.id)}
+              lazy
+              scale={scaleByPage(page)}
+              contrast={contrast}
+              rotate={page.props.rotate}
+              width={page.original.width}
+              height={page.original.height}
+              x={-page.props.x}
+              y={-page.props.y}
+            />
+          </div>
         </div>
       </div>
-      <div className="anchor">
-        <div {...className("circle", { touched: page.touched })}>
-          <div className="number" children={page.idx + 1} />
-        </div>
-      </div>
-    </div>
+      <span className={styles.number} data-inherits={!page.touched || undefined}>
+        {page.idx + 1}
+      </span>
+    </button>
   );
 };
 
 // fullPages builds new page objects on every change; their fields keep their identity.
-export const MiniPage = memo(
+const MiniPage = memo(
   MiniPageView,
-  ({ page: a, ...restA }, { page: b, ...restB }) =>
-    shallowEqual(a, b) && shallowEqual(restA, restB),
+  ({page: a, ...restA}, {page: b, ...restB}) => shallowEqual(a, b) && shallowEqual(restA, restB),
+);
+
+export const PageList = ({state, set}: StatePair) => (
+  <nav className={styles.list} aria-label="Pages" data-area="pages">
+    {state.fullPages.map((p) => (
+      <MiniPage
+        key={`${p.id}-${p.idx}`}
+        page={p}
+        tmpPath={state.tmpPath}
+        width={state.book.width}
+        height={state.book.height}
+        contrast={mergeColor(p, state.book).contrast}
+        set={set}
+      />
+    ))}
+    {!state.fullPages.length && <p className={styles.empty}>No pages yet: scan one, or import them (Settings).</p>}
+  </nav>
 );

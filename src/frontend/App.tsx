@@ -1,116 +1,79 @@
-import { useEffect } from "react";
-import { MiniPage } from "./MiniPage.js";
-import { Buttons } from "./toolbar.js";
-import { CurrentPage } from "./page.js";
-import { useMainPageSize, offset } from "./offset.mjs";
-import { Modal, ModalYesNo } from "./modal.js";
-import { Settings } from "./Settings/Settings.js";
-import { ImportPages } from "./ImportPages.js";
-import { InitProps } from "./utils.mjs";
-import { registerRendererEndpoints } from "./endpoints.js";
-import { StatePair, useKociukState } from "./state.mjs";
-import { useKeyboardShortcuts } from "./keyboard.mjs";
-import { Color } from "../native/types.mjs";
+// The window: the toolbar, the page list at the left, the current page, the settings' sidebar at the right
+// (its width dragged), the status bar.
+import {useEffect} from "react";
+import {Progress} from "../../kit/ui/Button.tsx";
+import {ResizeEdge} from "../../kit/ui/Split.tsx";
+import {StatusBar, type StatusItem} from "../../kit/ui/StatusBar.tsx";
+import {Tips} from "../../kit/ui/Tooltip.tsx";
+import {formatNames, progressText} from "./actions.ts";
+import {AppToolbar} from "./AppToolbar.tsx";
+import {registerRendererEndpoints} from "./endpoints.ts";
+import {useKeyboardShortcuts} from "./keyboard.ts";
+import {PageList} from "./MiniPage.tsx";
+import {CurrentPage} from "./page.tsx";
+import {usePref} from "./prefs.ts";
+import {Settings} from "./Settings.tsx";
+import {useKociukState, type StatePair} from "./state.ts";
+import type {InitProps} from "./utils.ts";
+import styles from "./App.module.css";
 
-const Modals = ({ state, set }: StatePair) => {
-  const statePair = { state, set };
-  switch (state.modal?.kind) {
-    case undefined:
-      return null;
-    case "deletePage": {
-      const idx = state.modal.pageIdx;
-      return (
-        <ModalYesNo
-          onYes={() => {
-            set.pages.del(idx);
-            set({ cPageIdx: undefined, modal: undefined });
-          }}
-          onClose={() => set({ modal: undefined })}
-          children="Are you sure?"
-        />
-      );
-    }
-    case "error":
-      return (
-        <Modal
-          title="Error"
-          onClose={() => set({ modal: undefined })}
-          children={state.modal.message}
-        />
-      );
-    case "reScanPage": {
-      const index = state.modal.pageIdx;
-      return (
-        <ModalYesNo
-          onYes={async () => {
-            set({ kind: "scanning one", modal: undefined });
-            try {
-              const page = await set.invoke("scanOne", state.device);
-              set.pages(pages => pages.with(index, page));
-            } finally {
-              set({ kind: "nothing" });
-            }
-          }}
-          onClose={() => set({ modal: undefined })}
-          children="Are you sure you want to scan this page again?"
-        />
-      );
-    }
-    case "settings": {
-      const modal = state.modal;
-      const closeModalModal = () => set({ modal: { ...modal, modal: undefined } });
-      switch (modal.modal?.kind) {
-        case "deleteProject":
-          return (
-            <ModalYesNo
-              onYes={() => set.book({ pages: [] })}
-              onClose={closeModalModal}
-              children="Are you sure?"
-            />
-          );
-        case "importPages":
-          return (
-            <Modal onClose={closeModalModal} title="Import pages">
-              <ImportPages {...statePair} />
-            </Modal>
-          );
-        case undefined:
-          return (
-            <Modal title="Settings" onClose={() => set({ modal: undefined })}>
-              <Settings {...statePair} modal={modal} />
-            </Modal>
-          );
-      }
-    }
-  }
+const SETTINGS_WIDTH = {min: 220, max: 520, initial: 300};
+const clampWidth = (width: number) => Math.max(SETTINGS_WIDTH.min, Math.min(SETTINGS_WIDTH.max, width));
+
+const AppStatusBar = ({state}: StatePair) => {
+  const count = state.book.pages.length;
+  const left: StatusItem[] = [{key: "pages", content: count === 1 ? "1 page" : `${count} pages`}];
+  if (state.cPageFull) left.push({key: "page", content: `Page ${state.cPageFull.idx + 1}`});
+  if (state.kind === "scanning one") left.push({key: "scan", content: "Scanning…"});
+  if (state.kind === "scanning many")
+    left.push({key: "scan", content: `Scanning pages, ${state.book.delay} s apart: Stop in the toolbar ends it`});
+  const right: StatusItem[] =
+    state.kind === "exporting"
+      ? [
+          {
+            key: "export",
+            content: (
+              <span className={styles.progress}>
+                {formatNames[state.format]}: {progressText(state.processedPages, count, state.startedAt)}
+                <Progress value={count ? state.processedPages / count : 0} />
+              </span>
+            ),
+          },
+        ]
+      : [];
+  return <StatusBar left={left} right={right} />;
 };
 
 export const App = (props: InitProps) => {
   const [state, set] = useKociukState(props);
-  const statePair = { state, set };
+  const statePair = {state, set};
   useEffect(() => registerRendererEndpoints(set), [set]);
   useEffect(() => void set.invoke("setBook", state.book), [state.book, set]);
-  useKeyboardShortcuts(set);
-  const { book, tmpPath } = state;
+  useKeyboardShortcuts(statePair);
+  const [settingsWidth, setSettingsWidth] = usePref("settings width", SETTINGS_WIDTH.initial, (kept) =>
+    typeof kept === "number" ? clampWidth(kept) : undefined,
+  );
 
   return (
-    <>
-      <Buttons {...statePair} />
-      <div style={{ width: offset.x, height: useMainPageSize().height, overflowY: "scroll" }}>
-        {state.fullPages.map(p => (
-          <MiniPage
-            key={`${p.id}-${p.idx}`}
-            page={p}
-            tmpPath={tmpPath}
-            width={book.width}
-            height={book.height}
-            contrast={Color.merge(p, book).contrast}
-            set={set}
-          />
-        ))}
+    <div className={styles.app}>
+      <AppToolbar {...statePair} />
+      <div className={styles.main}>
+        <PageList {...statePair} />
+        <CurrentPage {...statePair} />
+        <ResizeEdge
+          axis="x"
+          sign={-1}
+          size={settingsWidth}
+          clamp={clampWidth}
+          reset={SETTINGS_WIDTH.initial}
+          title="Drag: the settings wider or narrower"
+          label="The settings' width"
+          onSize={setSettingsWidth}
+        />
+        <Settings {...statePair} width={settingsWidth} />
       </div>
-      <CurrentPage page={state.cPageFull} {...statePair} />
-      <Modals {...statePair} />
-    </>
+      <AppStatusBar {...statePair} />
+      <Tips />
+    </div>
   );
 };
