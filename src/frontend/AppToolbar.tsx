@@ -1,10 +1,17 @@
 // The row at the top: scanning (the computer's scanner, or this device's camera), importing, the current page
-// (duplicated, deleted, scanned again, turned), export, and in the Electron app close. On a phone it scrolls.
+// (duplicated, deleted, scanned again, turned), export, the main menu (the view, fullscreen, the keys, the
+// launcher), and in the Electron app close. On a phone it scrolls, the main menu first so it is always at hand.
+import {useState} from "react";
 import {Button, IconButton} from "../../kit/ui/Button.tsx";
 import type {IconName} from "../../kit/ui/Icon.tsx";
+import {isPhone} from "../../kit/ui/device.ts";
+import {MainMenu} from "../../kit/ui/MainMenu.tsx";
 import {Toolbar, ToolbarSeparator, ToolbarSpacer, ToolbarTitle} from "../../kit/ui/Toolbar.tsx";
+import {HelpButton} from "../../kit/ui/Tooltip.tsx";
+import {fullscreenItem, viewMenuItems} from "../../kit/ui/viewMenu.ts";
 import type {ExportFormat} from "../native/types.ts";
 import {
+  run,
   CAMERA,
   deletePage,
   exportBook,
@@ -16,6 +23,8 @@ import {
   stopScanning,
 } from "./actions.ts";
 import {backend} from "./backend.ts";
+import {Keys} from "./Keys.tsx";
+import {view} from "./view.ts";
 import type {StatePair} from "./state.ts";
 import styles from "./App.module.css";
 
@@ -36,10 +45,25 @@ const ExportButton = ({state, set, format}: StatePair & {format: ExportFormat}) 
       disabled={!running && state.kind !== "nothing"}
       title={running ? `Stop exporting to ${name}` : `Export the book to ${name}`}
       usage={`export ${format}`}
-      onClick={running ? () => void set.invoke("abortExport") : () => void exportBook(set, format)}
+      onClick={running ? () => run(set.invoke("abortExport")) : () => run(exportBook(set, format))}
     >
       {running ? `Stop ${name}` : name}
     </Button>
+  );
+};
+
+/** the ☰: the view (the kit's: Minimal, the interface's size, a phone's layout), fullscreen, the keys; the launcher */
+const AppMenu = ({onKeys}: {onKeys: () => void}) => {
+  const prefs = view.use();
+  return (
+    <MainMenu
+      title="Menu: the view, fullscreen, the keyboard's shortcuts; the launcher"
+      items={() => [
+        {label: "View", items: viewMenuItems(prefs, view.set)},
+        fullscreenItem(),
+        ...(isPhone() ? [] : [{label: "Keyboard shortcuts…", keep: false, action: onKeys}]),
+      ]}
+    />
   );
 };
 
@@ -48,15 +72,26 @@ export const AppToolbar = (props: StatePair & {narrow: boolean}) => {
   const idle = state.kind === "nothing";
   const page = state.cPageFull;
   const camera = state.device === CAMERA;
+  const [keys, setKeys] = useState(false);
+  const menu = <AppMenu onKeys={() => setKeys(true)} />;
   return (
     <Toolbar className={styles.toolbar} narrow={narrow} scroll={narrow}>
-      {!narrow && <ToolbarTitle>KociukScan</ToolbarTitle>}
+      {narrow ? (
+        <>
+          {menu}
+          {/* a touch screen shows what a button does only in help mode */}
+          <HelpButton />
+          <ToolbarSeparator />
+        </>
+      ) : (
+        <ToolbarTitle>KociukScan</ToolbarTitle>
+      )}
       <IconButton
         icon="record"
         title={camera ? "Take a photo of a page" : "Scan a page"}
         pressed={state.kind === "scanning one"}
         disabled={!idle}
-        onClick={() => void scanOne(props)}
+        onClick={() => run(scanOne(props))}
       />
       <IconButton
         icon="play"
@@ -69,7 +104,7 @@ export const AppToolbar = (props: StatePair & {narrow: boolean}) => {
         }
         pressed={state.kind === "scanning many"}
         disabled={!idle && state.kind !== "scanning many"}
-        onClick={state.kind === "scanning many" ? () => stopScanning(props) : () => void scanMany(props)}
+        onClick={state.kind === "scanning many" ? () => stopScanning(props) : () => run(scanMany(props))}
       />
       <IconButton
         icon="download"
@@ -81,7 +116,7 @@ export const AppToolbar = (props: StatePair & {narrow: boolean}) => {
         usage="import"
         pressed={state.kind === "importing"}
         disabled={!idle && state.kind !== "importing"}
-        onClick={state.kind === "importing" ? () => void set.invoke("abortImport") : () => void importFiles(set)}
+        onClick={state.kind === "importing" ? () => run(set.invoke("abortImport")) : () => run(importFiles(set))}
       />
       <ToolbarSeparator />
       <IconButton
@@ -94,13 +129,13 @@ export const AppToolbar = (props: StatePair & {narrow: boolean}) => {
         icon="trash"
         title="Delete the page (Delete)"
         disabled={!page}
-        onClick={() => page && void deletePage(set, page.idx)}
+        onClick={() => page && run(deletePage(set, page.idx))}
       />
       <IconButton
         icon="redo"
         title="Scan the page again"
         disabled={!page || !idle}
-        onClick={() => page && void scanAgain(props, page.idx)}
+        onClick={() => page && run(scanAgain(props, page.idx))}
       />
       <ToolbarSeparator />
       {turns.map(({deg, icon, badge, title}) => (
@@ -116,12 +151,14 @@ export const AppToolbar = (props: StatePair & {narrow: boolean}) => {
       <ToolbarSpacer />
       <ExportButton {...props} format="pdf" />
       <ExportButton {...props} format="djvu" />
+      {!narrow && menu}
       {backend().kind === "electron" && (
         <>
           <ToolbarSeparator />
-          <IconButton icon="close" title="Close KociukScan" onClick={() => void set.invoke("closeApp")} />
+          <IconButton icon="close" title="Close KociukScan" onClick={() => run(set.invoke("closeApp"))} />
         </>
       )}
+      {keys && <Keys onClose={() => setKeys(false)} />}
     </Toolbar>
   );
 };

@@ -1,0 +1,23 @@
+/* the keyboard's shortcuts (Keys.tsx): the keys, then what they do */
+.keys {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.key {
+  display: grid;
+  grid-template-columns: minmax(150px, 40%) 1fr;
+  gap: 12px;
+}
+
+.key dt,
+.key dd {
+  margin: 0;
+}
+
+.key kbd {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}

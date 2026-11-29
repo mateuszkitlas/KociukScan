@@ -4,7 +4,7 @@ import {useState, type ReactNode} from "react";
 import {Button, IconButton} from "../../kit/ui/Button.tsx";
 import {Select, type SelectOption} from "../../kit/ui/Select.tsx";
 import type {DjvuEncoding} from "../native/types.ts";
-import {CAMERA, deleteAllPages, hasCamera} from "./actions.ts";
+import {CAMERA, deleteAllPages, hasCamera, run} from "./actions.ts";
 import {backend} from "./backend.ts";
 import type {StatePair} from "./state.ts";
 import styles from "./Settings.module.css";
@@ -161,7 +161,7 @@ export const Settings = ({state, set, width}: StatePair & {width?: number}) => {
           {count === 1 ? "1 page" : `${count} pages`}, kept in {state.tmpPath}
         </Note>
         <div className={styles.buttons}>
-          <Button onClick={() => void deleteAllPages(set, count)} disabled={!count || state.kind !== "nothing"}>
+          <Button onClick={() => run(deleteAllPages(set, count))} disabled={!count || state.kind !== "nothing"}>
             Delete all pages
           </Button>
         </div>

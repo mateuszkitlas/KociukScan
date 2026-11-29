@@ -1,7 +1,11 @@
-// This device's camera as the scanner (a phone's, in the launcher's page): its picture over the whole screen; a page
-// taken with the shutter, or, for "many", one every `delay` seconds (the book's pause, as the scanner's Scan many:
-// the page turned in between). Each photo goes to the computer as it is taken, the camera's own JPEG at its full
-// resolution, and comes back as a page (the service adds it). The screen stays on meanwhile.
+// This device's camera as the scanner (a phone's, in the launcher's page). Each photo goes to the computer as it is
+// taken, the camera's own JPEG at its full resolution, and comes back as a page (the service adds it).
+//
+// Where the page may use the camera itself (https: the tunnel; localhost): its picture over the whole screen, a page
+// taken with the shutter, or, for "many", one every `delay` seconds (the book's pause, as the scanner's Scan many: the
+// page turned in between); the screen stays on meanwhile. Where it may not (plain http: the launcher's address in
+// the local network), each photo is taken in the phone's camera app, which a file field opens: the shutter here
+// opens it, for "many" once per page.
 import {useEffect, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 import {keepAwake} from "../../kit/client/wakeLock.ts";
@@ -9,10 +13,12 @@ import {tell} from "../../kit/ui/ask.ts";
 import {IconButton} from "../../kit/ui/Button.tsx";
 import {useLatest} from "../../kit/ui/useLatest.ts";
 import {toError} from "../native/utils.ts";
-import {replacePage} from "./actions.ts";
+import {canStream, replacePage} from "./actions.ts";
 import {beep} from "./endpoints.ts";
-import type {StatePair} from "./state.ts";
+import type {SetState, StatePair} from "./state.ts";
 import styles from "./Camera.module.css";
+
+type Mode = NonNullable<StatePair["state"]["camera"]>;
 
 /** a photo at the camera's full resolution where the browser can take one (Chrome), else the picture's frame */
 const photo = async (track: MediaStreamTrack, video: HTMLVideoElement): Promise<Blob> => {
@@ -38,16 +44,52 @@ const photo = async (track: MediaStreamTrack, video: HTMLVideoElement): Promise<
   );
 };
 
-export const Camera = ({state, set}: StatePair) => {
+/** photos sent to the computer one after another (the pages come in the order they were taken), counted */
+const useSend = (set: SetState, camera: Mode) => {
+  const [taken, setTaken] = useState(0);
+  const [sending, setSending] = useState(0);
+  const uploads = useRef(Promise.resolve());
+  const send = (file: File) => {
+    beep();
+    setTaken((n) => n + 1);
+    setSending((n) => n + 1);
+    uploads.current = uploads.current.then(async () => {
+      try {
+        const [page] = await set.upload([file]);
+        if (camera.replace !== undefined && page) replacePage(set, camera.replace, page);
+      } catch {
+        // told by upload
+      } finally {
+        setSending((n) => n - 1);
+      }
+    });
+  };
+  const counted = (idle: string) => `${taken ? `${taken} taken` : idle}${sending > 0 ? `, ${sending} sending` : ""}`;
+  return {send, counted};
+};
+
+const Shutter = ({onClick, disabled, children}: {onClick: () => void; disabled?: boolean; children?: string}) => (
+  <button
+    type="button"
+    className={styles.shutter}
+    aria-label="Take a photo of the page"
+    title="Take a photo of the page"
+    disabled={disabled}
+    onClick={onClick}
+  >
+    {children !== undefined && <span>{children}</span>}
+  </button>
+);
+
+/** the camera's picture in the page */
+const LiveCamera = ({state, set, close}: StatePair & {close: () => void}) => {
   const camera = state.camera ?? {mode: "one"};
   const video = useRef<HTMLVideoElement>(null);
   const [track, setTrack] = useState<MediaStreamTrack>();
   const [auto, setAuto] = useState(camera.mode === "many");
   const [left, setLeft] = useState<number>();
-  const [taken, setTaken] = useState(0);
-  const [sending, setSending] = useState(0);
-  const uploads = useRef(Promise.resolve());
-  const close = useLatest(() => set({kind: "nothing", camera: undefined}));
+  const {send, counted} = useSend(set, camera);
+  const done = useLatest(close);
 
   // the back camera, as sharp as it gives; the screen kept on
   useEffect(() => {
@@ -66,7 +108,7 @@ export const Camera = ({state, set}: StatePair) => {
       })
       .catch((e) => {
         void tell(`The camera did not open: ${toError(e).message}`, {title: "Camera"});
-        close.current();
+        done.current();
       });
     const awake = keepAwake("camera");
     return () => {
@@ -74,26 +116,12 @@ export const Camera = ({state, set}: StatePair) => {
       stream?.getTracks().forEach((t) => t.stop());
       awake();
     };
-  }, [close]);
+  }, [done]);
 
   const take = useLatest(async () => {
     if (!track || !video.current) return;
-    beep();
-    const file = new File([await photo(track, video.current)], `photo-${Date.now()}.jpg`, {type: "image/jpeg"});
-    setTaken((n) => n + 1);
-    setSending((n) => n + 1);
-    // one after another, so the pages come in the order they were taken; the next photo is not held up meanwhile
-    uploads.current = uploads.current.then(async () => {
-      try {
-        const [page] = await set.upload([file]);
-        if (camera.replace !== undefined && page) replacePage(set, camera.replace, page);
-      } catch {
-        // told by upload
-      } finally {
-        setSending((n) => n - 1);
-      }
-    });
-    if (camera.mode === "one") close.current();
+    send(new File([await photo(track, video.current)], `photo-${Date.now()}.jpg`, {type: "image/jpeg"}));
+    if (camera.mode === "one") done.current();
   });
 
   // "many": a photo every `delay` seconds (at least one), counted down
@@ -117,14 +145,13 @@ export const Camera = ({state, set}: StatePair) => {
   }, [auto, track, delay, take]);
   const countdown = auto && track ? left : undefined;
 
-  return createPortal(
-    <div className={styles.camera} data-area="camera">
+  return (
+    <>
       <video ref={video} className={styles.picture} autoPlay playsInline muted />
       <div className={styles.bar}>
-        <IconButton icon="close" title="Close the camera" onClick={() => close.current()} />
+        <IconButton icon="close" title="Close the camera" onClick={close} />
         <span className={styles.count}>
-          {taken ? `${taken} taken` : camera.mode === "many" ? `One every ${delay} s` : "Take the page"}
-          {sending > 0 && `, ${sending} sending`}
+          {counted(camera.mode === "many" ? `One every ${delay} s` : "Take the page")}
         </span>
         {camera.mode === "many" && (
           <IconButton
@@ -134,17 +161,62 @@ export const Camera = ({state, set}: StatePair) => {
             onClick={() => setAuto(!auto)}
           />
         )}
-        <button
-          type="button"
-          className={styles.shutter}
-          aria-label="Take a photo of the page"
-          title="Take a photo of the page"
-          disabled={!track}
-          onClick={() => void take.current()}
-        >
-          {countdown !== undefined && <span>{countdown}</span>}
-        </button>
+        <Shutter disabled={!track} onClick={() => void take.current()}>
+          {countdown === undefined ? undefined : String(countdown)}
+        </Shutter>
       </div>
+    </>
+  );
+};
+
+/** each photo taken in the phone's camera app (a page on plain http may not show the camera itself) */
+const AppCamera = ({state, set, close}: StatePair & {close: () => void}) => {
+  const camera = state.camera ?? {mode: "one"};
+  const input = useRef<HTMLInputElement>(null);
+  const {send, counted} = useSend(set, camera);
+  const open = () => input.current?.click();
+  // at once, in the press that opened this (a browser opens the camera app only for a press, and it is still one)
+  useEffect(() => input.current?.click(), []);
+  return (
+    <>
+      <div className={styles.away}>
+        <p>
+          {camera.mode === "many"
+            ? "Each page in the camera app: the shutter below opens it again."
+            : "The camera app takes the page."}
+        </p>
+        <p className={styles.why}>
+          On this address (http, not https) the page cannot show the camera itself; through the tunnel (https) it can.
+        </p>
+      </div>
+      <div className={styles.bar}>
+        <IconButton icon="close" title={camera.mode === "many" ? "Done" : "Close the camera"} onClick={close} />
+        <span className={styles.count}>{counted(camera.mode === "many" ? "Page by page" : "Take the page")}</span>
+        <Shutter onClick={open} />
+      </div>
+      <input
+        ref={input}
+        hidden
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (!file) return;
+          send(file);
+          if (camera.mode === "one") close();
+        }}
+      />
+    </>
+  );
+};
+
+export const Camera = (props: StatePair) => {
+  const close = () => props.set({kind: "nothing", camera: undefined});
+  return createPortal(
+    <div className={styles.camera} data-area="camera">
+      {canStream() ? <LiveCamera {...props} close={close} /> : <AppCamera {...props} close={close} />}
     </div>,
     document.body,
   );

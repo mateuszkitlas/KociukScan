@@ -1,6 +1,6 @@
 import {useEffect} from "react";
 import {useLatest} from "../../kit/ui/useLatest.ts";
-import {deletePage} from "./actions.ts";
+import {deletePage, run} from "./actions.ts";
 import type {StatePair} from "./state.ts";
 
 /** a key the focused element has for itself (a field, a slider), or anything while a dialog is open */
@@ -41,7 +41,7 @@ export const useKeyboardShortcuts = ({state, set}: StatePair) => {
           return;
         case "Delete-": {
           const page = latest.current.cPageFull;
-          if (!repeat && page) void deletePage(set, page.idx);
+          if (!repeat && page) run(deletePage(set, page.idx));
           return;
         }
       }

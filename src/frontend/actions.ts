@@ -1,17 +1,31 @@
 // What the toolbar, the settings and the keys do with the book: scanning (with the computer's scanner, or with this
 // device's camera), importing, deleting, exporting.
 import {askConfirm} from "../../kit/ui/ask.ts";
+import {isPhone} from "../../kit/ui/device.ts";
 import type {ExportFormat, Page} from "../native/types.ts";
-import {backend} from "./backend.ts";
+import {backend, ToldError} from "./backend.ts";
 import type {SetState, StatePair} from "./state.ts";
 
 export const formatNames: Record<ExportFormat, string> = {pdf: "PDF", djvu: "DjVu"};
 
+/** an action started by a press: what went wrong it has told already (ToldError); anything else is a fault, left to be
+ * reported (the kit's client/errors.ts) */
+export const run = (action: Promise<unknown>) =>
+  void action.catch((e: unknown) => {
+    if (!(e instanceof ToldError)) throw e;
+  });
+
 /** the device that is this page's own camera (a phone's), not a scanner of the computer's */
 export const CAMERA = ":camera";
 
-/** a camera the page may use: a browser's page in a secure context (https, localhost), not the Electron app */
-export const hasCamera = () => backend().kind === "web" && typeof navigator.mediaDevices?.getUserMedia === "function";
+/** the page may show the camera's picture itself (a secure context: https, localhost; not the Electron app) */
+export const canStream = () => typeof navigator.mediaDevices?.getUserMedia === "function";
+
+/**
+ * a camera to scan with: a browser's page that may show the camera, or a phone's on any address (on plain http,
+ * the launcher's in the local network, its photos are taken in the camera app); not the Electron app
+ */
+export const hasCamera = () => backend().kind === "web" && (canStream() || isPhone());
 
 /** one page from the scanner (or the camera), added at the end */
 export const scanOne = async ({state, set}: StatePair) => {
@@ -38,7 +52,7 @@ export const scanMany = async ({state, set}: StatePair) => {
 /** "Scan many" stopped: the scanner after the page it scans, the camera at once */
 export const stopScanning = ({state, set}: StatePair) => {
   if (state.camera) set({kind: "nothing", camera: undefined});
-  else void set.invoke("scanAbort");
+  else run(set.invoke("scanAbort"));
 };
 
 /** a page in place of page `idx`, its changes gone (it inherits them as a new page does) */

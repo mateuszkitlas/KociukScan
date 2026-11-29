@@ -15,6 +15,28 @@
   object-fit: contain;
 }
 
+/* the camera app takes the photos: what happens, and why */
+.away {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  color: var(--foreground);
+  font-size: 16px;
+  text-align: center;
+}
+
+.away p {
+  margin: 0;
+}
+
+.why {
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .bar {
   --tool: 44px;
   display: flex;

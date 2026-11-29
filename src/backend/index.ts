@@ -1,9 +1,30 @@
+import {readFileSync} from "node:fs";
+import {homedir} from "node:os";
 import {join} from "node:path";
-import {app, BrowserWindow} from "electron";
+import {app, BrowserWindow, shell} from "electron";
 import {registerMainEndpoints} from "./endpoints.ts";
 
 /** dist/: this file, the preload, the page in renderer/ and the book in tmp/ */
 const here = import.meta.dirname;
+
+/** the launcher's page (app-kit's: every app on this computer), at its port: its registry's, else its default */
+const launcherUrl = () => {
+  let port = Number(process.env.APP_KIT_LAUNCHER_PORT) || 4000;
+  try {
+    const registry = JSON.parse(readFileSync(join(homedir(), ".config", "app-kit", "launcher.json"), "utf8"));
+    if (typeof registry.port === "number") port = registry.port;
+  } catch {
+    // no registry: the default
+  }
+  return `http://localhost:${port}/launcher/`;
+};
+
+/** where the page would go instead of itself: the launcher (the main menu's last item) and links, in the browser */
+const outside = (url: string) => {
+  const {protocol, pathname} = new URL(url);
+  if (pathname.endsWith("/launcher/")) void shell.openExternal(launcherUrl());
+  else if (protocol === "http:" || protocol === "https:") void shell.openExternal(url);
+};
 
 const createWindow = () => {
   const win = new BrowserWindow({
@@ -13,8 +34,16 @@ const createWindow = () => {
     backgroundColor: "#0a0907",
     webPreferences: {preload: join(here, "preload.cjs")},
   });
-  // a file dropped outside the page's own handling would replace the app (src/frontend/main.tsx stops it too)
-  win.webContents.on("will-navigate", (event) => event.preventDefault());
+  // the window stays the app's: a file dropped outside the page's own handling would replace it (src/frontend/main.tsx
+  // stops that too), and the launcher and links open in the browser
+  win.webContents.on("will-navigate", (event, url) => {
+    event.preventDefault();
+    outside(url);
+  });
+  win.webContents.setWindowOpenHandler(({url}) => {
+    outside(url);
+    return {action: "deny"};
+  });
   win.setMenuBarVisibility(false);
   void win.loadFile(join(here, "renderer", "index.html"));
 };

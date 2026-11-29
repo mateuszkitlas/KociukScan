@@ -4,7 +4,7 @@ import {useEffect} from "react";
 import type {ImportProgress} from "../backend/import.ts";
 import type {Book, Page} from "../native/types.ts";
 import type {AnyFun, SRecord} from "../native/utils.ts";
-import {backend} from "./backend.ts";
+import {backend, ToldError} from "./backend.ts";
 import type {SetState} from "./state.ts";
 
 export const beep = () => {
@@ -37,7 +37,10 @@ export const useBookSync = (book: Book, set: SetState) =>
     const json = JSON.stringify(book);
     if (json === synced) return;
     synced = json;
-    void set.invoke("setBook", book, clientId);
+    // not reached: told; the next change sends the whole book again
+    set.invoke("setBook", book, clientId).catch((e: unknown) => {
+      if (!(e instanceof ToldError)) throw e;
+    });
   }, [book, set]);
 
 const endpoints = (set: SetState) =>
@@ -69,6 +72,13 @@ export const registerRendererEndpoints = (set: SetState, initial: Book) => {
     backend().on(channel, listener),
   );
   // what it missed while it could not hear: the book as it is now
-  stops.push(backend().onReconnect(() => void set.invoke("init").then(({book}) => takeBook(set, book))));
+  stops.push(
+    backend().onReconnect(() =>
+      set.invoke("init").then(
+        ({book}) => takeBook(set, book),
+        () => undefined, // told; the next reconnection asks again
+      ),
+    ),
+  );
   return () => stops.forEach((stop) => stop());
 };

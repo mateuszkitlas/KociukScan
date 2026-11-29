@@ -1,7 +1,7 @@
 import type {Book, Color, Page, PageProps} from "../native/types.ts";
 import {fullPages as toFullPages, type State, type StateCommon, type StateUnion} from "../native/state.ts";
 import {usePartialState} from "./react.ts";
-import {backend, type InitProps, invoke} from "./backend.ts";
+import {backend, type InitProps, invoke, ToldError} from "./backend.ts";
 import {arrayGet, satisfies, toError, validIndex} from "../native/utils.ts";
 import {useMemo} from "react";
 import {tell} from "../../kit/ui/ask.ts";
@@ -62,8 +62,9 @@ export const useKociukState = (props: InitProps) => {
           backend()
             .importFiles(files)
             .catch((e) => {
-              report(toError(e).message);
-              throw e;
+              const message = toError(e).message;
+              report(message);
+              throw new ToldError(message);
             }),
         current: {
           rotate: (deltaDeg: number) =>

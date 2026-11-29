@@ -60,8 +60,9 @@ On a phone (a narrow touch screen) the window is the toolbar (it scrolls), one o
 settings (the tabs at the bottom), and the status bar. Its camera is its scanner (the settings' Device: "This
 device's camera"; the computer's scanners are there too): the circle takes one photo, the triangle one every pause
 seconds while you turn the pages, the arrow imports files from the phone. Each photo goes to the computer as the
-camera took it (its full resolution, its JPEG as it is) and comes back as a page. The camera needs the page on https
-(the tunnel) or on the computer itself (localhost); the crop frame is dragged with a finger.
+camera took it (its full resolution, its JPEG as it is) and comes back as a page. On https (the tunnel) the page shows
+the camera's picture itself; on plain http (the launcher's address in the local network), where a page may not, each
+photo is taken in the phone's camera app. The crop frame is dragged with a finger.
 
 ## Getting started
 
@@ -93,7 +94,9 @@ Scanned pages, their thumbnails and the project file (`book.json`) are stored in
 ## Usage
 
 The window: the toolbar at the top, the pages at the left, the current page in the middle, the settings in the
-sidebar at the right (drag its edge to make it wider or narrower), and the status bar at the bottom.
+sidebar at the right (drag its edge to make it wider or narrower), and the status bar at the bottom. The ☰ at the
+toolbar's right (a phone's: at its left) has the view (Minimal, the interface's size; Ctrl+wheel steps it too),
+Fullscreen, the keyboard's shortcuts and the launcher (from the Electron app: in the browser).
 
 1. In the settings' **Scanner**: press the magnifier to look for scanners and choose one (or leave "The first
    one found"), choose the resolution, and the **pause** that "scan many" waits between pages.

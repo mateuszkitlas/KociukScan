@@ -10,7 +10,7 @@ import {StatusBar, type StatusItem} from "../../kit/ui/StatusBar.tsx";
 import {TabBar, type TabItem} from "../../kit/ui/Tabs.tsx";
 import {Tips} from "../../kit/ui/Tooltip.tsx";
 import {useLatest} from "../../kit/ui/useLatest.ts";
-import {formatNames, importFiles, progressText} from "./actions.ts";
+import {formatNames, importFiles, progressText, run} from "./actions.ts";
 import {AppToolbar} from "./AppToolbar.tsx";
 import type {InitProps} from "./backend.ts";
 import {Camera} from "./Camera.tsx";
@@ -77,7 +77,7 @@ const useFileDrop = ({state, set}: StatePair) => {
       event.preventDefault();
       setOver(false);
       const files = [...(event.dataTransfer?.files ?? [])];
-      if (files.length && idle.current) void importFiles(set, files);
+      if (files.length && idle.current) run(importFiles(set, files));
     };
     window.addEventListener("dragover", onOver);
     window.addEventListener("dragleave", onLeave);

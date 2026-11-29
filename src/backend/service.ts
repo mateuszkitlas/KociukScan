@@ -7,7 +7,7 @@ import {join} from "node:path";
 import * as STB from "scanner-to-buffer";
 import type {RendererEndpoints} from "../frontend/endpoints.ts";
 import type {Book, ExportFormat, Page} from "../native/types.ts";
-import {genBroadcast, sleep} from "../native/utils.ts";
+import {genBroadcast, sleep, toError} from "../native/utils.ts";
 import {exportBook} from "./export.ts";
 import {jsonFile} from "./files.ts";
 import {importFiles} from "./import.ts";
@@ -45,7 +45,13 @@ export const createService = async (host: ServiceHost) => {
   /** an image from the computer's scanner, and the resolution it was scanned at */
   const scan = async (device?: string) => {
     const dpi = state.book.dpi;
-    return {image: await STB.scan({dpi, format: "png", device}), dpi};
+    try {
+      return {image: await STB.scan({dpi, format: "png", device}), dpi};
+    } catch (e) {
+      // scanimage with no scanner says only that it does not know the scanner's options
+      const said = toError(e).message.trim();
+      throw new Error(`No scanner scanned on the computer: is it plugged in and on? (${said})`);
+    }
   };
   const save = ({image, dpi}: {image: Uint8Array; dpi: number}) => savePage(dataPath, image, dpi);
 
