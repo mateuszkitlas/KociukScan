@@ -6,6 +6,7 @@ import {Button, IconButton} from "../../kit/ui/Button.tsx";
 import type {IconName} from "../../kit/ui/Icon.tsx";
 import {isPhone} from "../../kit/ui/device.ts";
 import {MainMenu} from "../../kit/ui/MainMenu.tsx";
+import {trafficItem} from "../../kit/ui/trafficItem.ts";
 import {Toolbar, ToolbarSeparator, ToolbarSpacer, ToolbarTitle} from "../../kit/ui/Toolbar.tsx";
 import {HelpButton} from "../../kit/ui/Tooltip.tsx";
 import {fullscreenItem, viewMenuItems} from "../../kit/ui/viewMenu.ts";
@@ -52,7 +53,7 @@ const ExportButton = ({state, set, format}: StatePair & {format: ExportFormat}) 
   );
 };
 
-/** the ☰: the view (the kit's: Minimal, the interface's size, a phone's layout), fullscreen, the keys; the launcher */
+/** the ☰: the view (the kit's: Minimal, the interface's size, a phone's layout), fullscreen, the keys, the traffic; the launcher */
 const AppMenu = ({onKeys}: {onKeys: () => void}) => {
   const prefs = view.use();
   return (
@@ -62,6 +63,8 @@ const AppMenu = ({onKeys}: {onKeys: () => void}) => {
         {label: "View", items: viewMenuItems(prefs, view.set)},
         fullscreenItem(),
         ...(isPhone() ? [] : [{label: "Keyboard shortcuts…", keep: false, action: onKeys}]),
+        // in the launcher only: the desktop app has no server
+        ...(backend().kind === "web" ? [trafficItem()] : []),
       ]}
     />
   );
