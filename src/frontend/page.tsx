@@ -37,10 +37,7 @@ const MoveResize = ({ page, set, state }: StatePair & { page: Page.Full }) => {
         resize={state.allowPageResize}
         boundaries={boundaries}
         cropSize={40}
-        set={o => {
-          set.book(pick(o, ["height", "width"]));
-          set.pages.mod({ ...page, props: { ...page.props, ...pick(o, ["x", "y"]) } });
-        }}
+        set={set.current.crop}
         {...pick(state.book, ["width", "height"])}
         {...pick(page.props, ["x", "y"])}
       />

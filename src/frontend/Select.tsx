@@ -1,6 +1,5 @@
-import { ReactElement, useState } from "react";
+import { ReactElement, useEffect, useState } from "react";
 import { Icon } from "./icon.js";
-import { useDocument } from "./react.mjs";
 import { cssVar } from "./cssVars.mjs";
 import { DivIB } from "./btn.js";
 
@@ -11,16 +10,24 @@ export function Select<T>(props: {
   onRender: (val: T) => ReactElement;
   onKey: (val: T) => React.Key;
 }) {
-  const [selected, setSelected] = useState(props.value);
   const [hoverKey, setHoverKey] = useState<React.Key>();
-  const selectedKey = props.onKey(selected);
+  const selectedKey = props.onKey(props.value);
   const [expanded, setExpanded] = useState<Record<"top" | "left" | "width", number>>();
   const border = {
     borderWidth: 1,
     borderStyle: "solid",
     borderRadius: 3,
   } satisfies React.CSSProperties;
-  useDocument("click", () => expanded && setExpanded(undefined));
+  // Any click closes the list, including one on an option (after its own handler).
+  useEffect(() => {
+    if (!expanded) return;
+    const collapse = () => {
+      setExpanded(undefined);
+      setHoverKey(undefined);
+    };
+    document.addEventListener("click", collapse);
+    return () => document.removeEventListener("click", collapse);
+  }, [expanded]);
   return (
     <>
       <div
@@ -43,7 +50,7 @@ export function Select<T>(props: {
       >
         <DivIB
           style={{ verticalAlign: "middle", margin: "0 5px 1px 3px" }}
-          children={props.onRender(selected)}
+          children={props.onRender(props.value)}
         />
         <Icon name="chevron-down" display="inline-block" verticalAlign="middle" />
       </div>
@@ -69,7 +76,7 @@ export function Select<T>(props: {
             .map(({ key, children, v }) => (
               <div
                 key={key}
-                onClick={() => setSelected(v)}
+                onClick={() => props.onChange(v)}
                 children={children}
                 onMouseOver={() => setHoverKey(key)}
                 style={{

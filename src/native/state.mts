@@ -1,5 +1,4 @@
-import { Book, Page } from "./types.mjs";
-import { arrayGet, satisfies } from "./utils.mjs";
+import { Book, ExportFormat, Page } from "./types.mjs";
 
 export type State = State.Common & State.Union;
 export namespace State {
@@ -7,7 +6,6 @@ export namespace State {
     tmpPath: string;
     cPageIdx?: number;
     book: Book;
-    miniatures?: Map<string, string>;
     allowPageResize: boolean;
     device?: string;
     modal?:
@@ -17,40 +15,22 @@ export namespace State {
   };
 
   export type Union =
-    | { kind: "scanning one" | "nothing" }
+    | { kind: "scanning one" | "scanning many" | "nothing" }
     | {
-        kind: "scanning many";
-        page?: Promise<Page>;
-      }
-    | {
-        kind: "generating pdf";
+        kind: "exporting";
+        format: ExportFormat;
         processedPages: number;
         startedAt: number;
       };
 
-  export const fullPages = (pages: Page[], cPageIdx?: number) =>
-    pages.reduce(
-      ({ prevPrev, prev, acc }, page, idx) => {
-        const props = page.props ?? prevPrev;
-        return {
-          prevPrev: prev,
-          prev: props,
-          acc: [...acc, { ...page, props, touched: !!page.props, idx, current: cPageIdx === idx }],
-        };
-      },
-      {
-        prevPrev: Page.defaultProps,
-        prev: Page.defaultProps,
-        acc: satisfies<Page.Full[]>([]),
-      },
-    ).acc;
-
-  export const props = (pages: Page[], index: number) => {
-    for (let i = index; ; i -= 2) {
-      const page = arrayGet(pages, i);
-      if (!page) return Page.defaultProps;
-      if (page.props) return page.props;
-    }
+  /** A page without its own props inherits them from the page two before (same side of the book). */
+  export const fullPages = (pages: Page[], cPageIdx?: number) => {
+    const full: Page.Full[] = [];
+    pages.forEach((page, idx) => {
+      const props = page.props ?? full[idx - 2]?.props ?? Page.defaultProps;
+      full.push({ ...page, props, touched: !!page.props, idx, current: cPageIdx === idx });
+    });
+    return full;
   };
 }
 

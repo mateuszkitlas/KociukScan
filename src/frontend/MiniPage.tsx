@@ -1,34 +1,44 @@
+import { memo } from "react";
 import { Page } from "../native/types.mjs";
 import { Image } from "./Image.js";
 import { scaleByPage } from "../native/logic.mjs";
-import { StatePair } from "./state.mjs";
-import { calcScale, idToPng } from "../native/utils.mjs";
+import { SetState } from "./state.mjs";
+import { calcScale, idToPng, idToThumbnail, shallowEqual } from "../native/utils.mjs";
 import { className, mouse } from "./react.mjs";
 
-export const MiniPage = (props: StatePair & { page: Page.Full }) => {
-  const { page } = props;
-  const { book } = props.state;
+type Props = {
+  page: Page.Full;
+  tmpPath: string;
+  /** Crop frame size. */
+  width: number;
+  height: number;
+  contrast: number;
+  set: SetState;
+};
 
-  const scale = calcScale({ width: 100, height: 100 }, book);
+const MiniPageView = ({ page, tmpPath, width, height, contrast, set }: Props) => {
+  const scale = calcScale({ width: 100, height: 100 }, { width, height });
   return (
     <div
-      onClick={mouse(() => props.set({ cPageIdx: page.idx }))}
+      onClick={mouse(() => set({ cPageIdx: page.idx }))}
       {...className("page", { current: page.current })}
     >
-      <div style={{ width: book.width * scale, height: book.height * scale, overflow: "hidden" }}>
+      <div style={{ width: width * scale, height: height * scale, overflow: "hidden" }}>
         <div style={{ transform: `scale(${scale})` }}>
           <div
             style={{
-              width: book.width,
-              height: book.height,
-              marginLeft: (-book.width * (1 - scale)) / 2,
-              marginTop: (-book.height * (1 - scale)) / 2,
+              width,
+              height,
+              marginLeft: (-width * (1 - scale)) / 2,
+              marginTop: (-height * (1 - scale)) / 2,
             }}
             children={
               <Image
-                src={idToPng(props.state.tmpPath, page.id)}
+                src={idToThumbnail(tmpPath, page.id)}
+                fallbackSrc={idToPng(tmpPath, page.id)}
+                lazy
                 scale={scaleByPage(page)}
-                contrast={book.color.contrast}
+                contrast={contrast}
                 rotate={page.props.rotate}
                 width={page.original.width}
                 height={page.original.height}
@@ -47,3 +57,10 @@ export const MiniPage = (props: StatePair & { page: Page.Full }) => {
     </div>
   );
 };
+
+// fullPages builds new page objects on every change; their fields keep their identity.
+export const MiniPage = memo(
+  MiniPageView,
+  ({ page: a, ...restA }, { page: b, ...restB }) =>
+    shallowEqual(a, b) && shallowEqual(restA, restB),
+);

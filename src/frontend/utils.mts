@@ -5,7 +5,8 @@ import { ipcRenderer } from "electron";
 export const invoke = (onError: (message: string) => void) =>
   genInvoke<MainEndpoints>((...args) =>
     ipcRenderer.invoke(...args).catch(e => {
-      onError(toError(e).message);
+      // Electron prefixes errors thrown in the main process with where they came from.
+      onError(toError(e).message.replace(/^Error invoking remote method '[^']*': (Error: )?/, ""));
       throw e;
     }),
   );

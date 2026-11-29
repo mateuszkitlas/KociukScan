@@ -1,19 +1,22 @@
-import fs from "fs";
+import { promises as fs } from "fs";
 import { join } from "path";
-import { broadcast, pdf, scanFromBuffer } from "./scanner.mjs";
-import * as STB from "scanner-to-buffer";
-import { Book } from "../native/types.mjs";
-import { AnyFun, SRecord, jsonSafeParse, registerEndpoints, sleep } from "../native/utils.mjs";
 import { ipcMain } from "electron";
+import * as STB from "scanner-to-buffer";
+import { Book, ExportFormat } from "../native/types.mjs";
+import { AnyFun, SRecord, registerEndpoints, sleep } from "../native/utils.mjs";
+import { broadcast } from "./broadcast.mjs";
+import { exportBook } from "./export.mjs";
+import { jsonFile } from "./files.mjs";
+import { createMissingThumbnails, savePage } from "./pages.mjs";
 
 type State = {
   scanning?: "many" | "one";
-  abortPdf: boolean;
+  abortExport: boolean;
   book: Book;
 };
 
 const state: State = {
-  abortPdf: false,
+  abortExport: false,
   book: {
     delay: 5,
     pages: [],
@@ -24,37 +27,35 @@ const state: State = {
   },
 };
 
-const id = () => new Date().getTime() * 100000;
+// Page ids are also file names, so they stay unique when pages come in the same millisecond.
+let lastId = 0;
+const newId = () => (lastId = Math.max(Date.now(), lastId + 1));
 
 const endpoints = async (app: Electron.App) => {
   const rootPath = app.getAppPath();
   const tmpPath = join(rootPath, "tmp");
-  const exists = await new Promise(resolve => fs.access(tmpPath, err => resolve(!err)));
-  if (!exists) fs.promises.mkdir(tmpPath);
-  const bookJsonFilePath = join(tmpPath, "book.json");
-  const sfb = (buffer: Buffer) => scanFromBuffer(tmpPath, id(), buffer);
+  await fs.mkdir(tmpPath, { recursive: true });
+  const bookFile = jsonFile<Book>(join(tmpPath, "book.json"));
+  const save = (image: Uint8Array) => savePage(tmpPath, newId(), image);
   const scan = (device?: string) => STB.scan({ dpi: state.book.dpi, format: "png", device });
 
   return {
     init: async () => {
-      state.book = jsonSafeParse<Book>(
-        await fs.promises.readFile(bookJsonFilePath, { encoding: "utf8" }).catch(() => ""),
-        state.book,
+      state.book = await bookFile.load(state.book);
+      createMissingThumbnails(tmpPath, state.book.pages).catch(e =>
+        console.error("Could not create missing thumbnails", e),
       );
       return {
         tmpPath,
         book: state.book,
       };
     },
-    scanFromFiles: (files: Buffer[]) => {
-      const firstId = id();
-      return Promise.all(files.map((b, i) => scanFromBuffer(tmpPath, firstId + i * 100, b)));
-    },
+    scanFromFiles: (images: Uint8Array[]) => Promise.all(images.map(image => save(image))),
     scanOne: async (device?: string) => {
       if (state.scanning) throw "already scanning";
       state.scanning = "one";
       try {
-        return await sfb(await scan(device));
+        return await save(await scan(device));
       } finally {
         state.scanning = undefined;
       }
@@ -64,9 +65,9 @@ const endpoints = async (app: Electron.App) => {
       state.scanning = "many";
       try {
         while (state.scanning === "many") {
-          const b = await scan(device);
+          const image = await scan(device);
           if (state.scanning !== "many") break;
-          broadcast("newPage", await sfb(b));
+          broadcast("newPage", await save(image));
           await sleep(state.book.delay);
         }
       } finally {
@@ -74,28 +75,32 @@ const endpoints = async (app: Electron.App) => {
       }
     },
     scanAbort: () => (state.scanning = undefined),
-    abortPdf: () => (state.abortPdf = true),
-    pdf: () =>
-      pdf({
+    exportBook: (format: ExportFormat) => {
+      state.abortExport = false;
+      return exportBook(format, {
         tmpPath,
+        fontPath: join(rootPath, "blank.ttf"),
         book: state.book,
-        abort: () => {
-          if (state.abortPdf) {
-            state.abortPdf = false;
-            return true;
-          } else return false;
-        },
-      }),
+        aborted: () => state.abortExport,
+      });
+    },
+    abortExport: () => (state.abortExport = true),
     listDevices: STB.list,
     setBook: (book: Book) => {
       state.book = book;
-      fs.promises.writeFile(bookJsonFilePath, JSON.stringify(book), { encoding: "utf8" });
+      bookFile.save(book);
     },
-    closeApp: () => app.exit(),
+    closeApp: async () => {
+      await bookFile.saved();
+      app.exit();
+    },
   } satisfies SRecord<AnyFun>;
 };
 
 export const registerMainEndpoints = async (app: Electron.App) =>
-  registerEndpoints({ add: ipcMain.handle, endpoints: await endpoints(app) });
+  registerEndpoints({
+    add: (channel, listener) => ipcMain.handle(channel, listener),
+    endpoints: await endpoints(app),
+  });
 
 export type MainEndpoints = Awaited<ReturnType<typeof endpoints>>;

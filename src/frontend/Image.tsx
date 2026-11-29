@@ -27,6 +27,10 @@ export const Image = (props: {
   rotate: number;
   contrast: number;
   src: string;
+  /** Shown when `src` fails to load, e.g. a thumbnail that does not exist yet. */
+  fallbackSrc?: string;
+  lazy?: boolean;
+  /** Size of the original image; `src` may be a smaller copy of it. */
   width: number;
   height: number;
   scale: number;
@@ -43,8 +47,17 @@ export const Image = (props: {
   return (
     <img
       src={props.src}
+      onError={e => {
+        const img = e.currentTarget;
+        if (props.fallbackSrc && img.getAttribute("src") !== props.fallbackSrc) {
+          img.src = props.fallbackSrc;
+        }
+      }}
+      loading={props.lazy ? "lazy" : undefined}
       alt=""
       style={{
+        width: props.width,
+        height: props.height,
         transform: `rotate(${props.rotate}deg) scale(${props.scale})`,
         filter: `contrast(${props.contrast})`,
         userSelect: "none",

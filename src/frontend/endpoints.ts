@@ -21,8 +21,8 @@ const endpoints = (set: SetState) =>
       beep();
       set.pages(pages => [...pages, page]);
     },
-    genPdfProgress: (processedPages: number) =>
-      set(rs => (rs.kind === "generating pdf" ? { ...rs, processedPages } : rs)),
+    exportProgress: (processedPages: number) =>
+      set(rs => (rs.kind === "exporting" ? { ...rs, processedPages } : {})),
     error: (message: string) => set(rs => ({ ...rs, modal: { kind: "error", message } })),
   }) satisfies SRecord<AnyFun>;
 

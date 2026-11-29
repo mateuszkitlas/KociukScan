@@ -1,40 +1,27 @@
-import { DependencyList, useEffect, useState, MouseEventHandler, useMemo } from "react";
+import { MouseEventHandler, useCallback, useMemo, useState } from "react";
 import { Falsy, SRecord, URecord, notFalsy } from "../native/utils.mjs";
-export const useDocument = <K extends keyof DocumentEventMap>(
-  type: K,
-  listener: (event: DocumentEventMap[K]) => void,
-  dependencies?: DependencyList,
-) => {
-  useEffect(() => {
-    const g = (e: DocumentEventMap[K]) => {
-      e.stopPropagation();
-      listener(e);
-    };
-    document.addEventListener(type, g);
-    return () => document.removeEventListener(type, g);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listener, type, ...(dependencies ?? [])]);
-};
 
+/**
+ * Like useState, but `set` merges a partial state, and the state carries values `derive` computes
+ * from it. `derive` must be a pure function defined outside the component; `set` never changes.
+ */
 export function usePartialState<C extends URecord, U extends URecord, M extends URecord>(
   common: C,
   union: U,
-  more: (state: C & U) => M,
+  derive: (state: C & U) => M,
 ) {
   type X<A, B> = (Partial<A> & B) | Partial<A>;
-  type SetPartialState<C extends URecord, U extends URecord> = (
-    arg: X<C, U> | ((prevState: C & U & M) => X<C, U>),
-  ) => void;
-  const [state, setState] = useState({ ...common, ...union });
-  const m = (state: C & U) => ({ ...state, ...more(state) });
-  const set: SetPartialState<C, U> = arg =>
-    setState(prevState => ({
-      ...prevState,
-      ...(typeof arg === "function" ? arg(m(prevState)) : arg),
-    }));
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  return [useMemo(() => m(state), [state]), set] as const;
+  type SetPartialState = (arg: X<C, U> | ((prevState: C & U & M) => X<C, U>)) => void;
+  const [state, setState] = useState(() => ({ ...common, ...union }));
+  const set: SetPartialState = useCallback(
+    arg =>
+      setState(prevState => ({
+        ...prevState,
+        ...(typeof arg === "function" ? arg({ ...prevState, ...derive(prevState) }) : arg),
+      })),
+    [derive],
+  );
+  return [useMemo(() => ({ ...state, ...derive(state) }), [state, derive]), set] as const;
 }
 
 export const mouse =

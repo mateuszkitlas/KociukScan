@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { FileDrop } from "react-file-drop";
-import { arrayBufferToBuffer, toError } from "../native/utils.mjs";
+import { toError } from "../native/utils.mjs";
 import { isPdf, pdfToPngs } from "./pdfImport.mjs";
 import { StatePair } from "./state.mjs";
 
@@ -17,7 +17,10 @@ export const ImportPages = ({ state, set }: StatePair) => {
   );
 
   const addPages = async (pngs: ArrayBuffer[]) => {
-    const pages = await set.invoke("scanFromFiles", pngs.map(arrayBufferToBuffer));
+    const pages = await set.invoke(
+      "scanFromFiles",
+      pngs.map(png => new Uint8Array(png)),
+    );
     set.pages(prev => [...prev, ...pages]);
     return pages.length;
   };

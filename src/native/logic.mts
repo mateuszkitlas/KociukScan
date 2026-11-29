@@ -3,22 +3,26 @@ import { State } from "./state.mjs";
 
 export const scaleByPage = (page: Page) => 850 / page.original.width;
 
+/** One page of the book as the exporter renders it, in the page image's own pixels. */
 export interface ProcessPage {
-  width: number;
-  height: number;
-  props: Page.Props;
   id: number;
-  scale: number;
+  rotate: number;
+  contrast: number;
+  crop: { left: number; top: number; width: number; height: number };
 }
-export namespace ProcessPage {
-  export const from = (book: Book, idx: number): ProcessPage => ({
-    width: book.width,
-    height: book.height,
-    id: book.pages[idx].id,
-    props: {
-      ...State.props(book.pages, idx),
-      color: Color.merge(book.pages[idx], book),
-    },
-    scale: scaleByPage(book.pages[idx]),
+
+export const processPages = (book: Book): ProcessPage[] =>
+  State.fullPages(book.pages).map(page => {
+    const scale = scaleByPage(page);
+    return {
+      id: page.id,
+      rotate: page.props.rotate,
+      contrast: Color.merge(page, book).contrast,
+      crop: {
+        left: Math.floor(page.props.x / scale),
+        top: Math.floor(page.props.y / scale),
+        width: Math.floor(book.width / scale),
+        height: Math.floor(book.height / scale),
+      },
+    };
   });
-}

@@ -1,7 +1,8 @@
 import { ScanningButtons } from "./ScanningButtons.js";
 import { StatePair } from "./state.mjs";
 import { Btn } from "./btn.js";
-import { Icon } from "./icon.js";
+import { Icon, IconName } from "./icon.js";
+import { ExportFormat } from "../native/types.mjs";
 import { mouse } from "./react.mjs";
 import { satisfies } from "../native/utils.mjs";
 
@@ -39,7 +40,7 @@ const PageButtons = ({ state, set }: StatePair) => {
   return (
     <>
       <Btn
-        onClick={() => set.pages.duplicate(page.id)}
+        onClick={() => set.pages.duplicate(pageIdx)}
         title="Duplicate"
         icon="file-symlink-file"
       />
@@ -84,41 +85,54 @@ const PageButtons = ({ state, set }: StatePair) => {
   );
 };
 
-const Download = ({ state, set }: StatePair) => {
-  const f = (processed: number, all: number, startedAt: number) => {
-    const elapsed = (Date.now() - startedAt) / 1000;
-    const v = Math.round((elapsed / processed) * 10) / 10;
-    if (elapsed > 0 && processed > 0) {
-      const seconds = Math.round(((all - processed) / processed) * elapsed);
-      const rMin = Math.floor(seconds / 60);
-      const rSec = seconds % 60;
-      const rSec2 = rSec < 10 ? `0${rSec}` : rSec;
-      return `${processed}/${all} ${rMin}:${rSec2} (${v}s per page)`;
-    } else {
-      return `${processed}/${all}`;
+const progressText = (processed: number, all: number, startedAt: number) => {
+  const elapsed = (Date.now() - startedAt) / 1000;
+  if (elapsed <= 0 || processed <= 0) return `${processed}/${all}`;
+  const perPage = Math.round((elapsed / processed) * 10) / 10;
+  const seconds = Math.round(((all - processed) / processed) * elapsed);
+  const minutes = Math.floor(seconds / 60);
+  const rest = String(seconds % 60).padStart(2, "0");
+  return `${processed}/${all} ${minutes}:${rest} (${perPage}s per page)`;
+};
+
+const exportButtons: Record<ExportFormat, { label: string; icon: IconName }> = {
+  pdf: { label: "PDF", icon: "file-pdf" },
+  djvu: { label: "DjVu", icon: "file" },
+};
+
+// Btn pulls its label 9px into whatever follows it.
+const labelSpace = { paddingRight: 14 };
+
+/** Starts the export, or stops it and shows its progress while it runs. */
+const ExportButton = ({ state, set, format }: StatePair & { format: ExportFormat }) => {
+  const { label, icon } = exportButtons[format];
+  if (state.kind === "exporting" && state.format === format) {
+    return (
+      <Btn
+        style={labelSpace}
+        onClick={() => set.invoke("abortExport")}
+        title={`Stop exporting to ${label}`}
+        icon="stop"
+        children={progressText(state.processedPages, state.book.pages.length, state.startedAt)}
+      />
+    );
+  }
+  const start = async () => {
+    set({ kind: "exporting", format, processedPages: 0, startedAt: Date.now() });
+    try {
+      await set.invoke("exportBook", format);
+    } finally {
+      set({ kind: "nothing" });
     }
   };
   return (
     <Btn
-      onClick={
-        state.kind === "nothing"
-          ? async () => {
-              set({ kind: "generating pdf", processedPages: 0, startedAt: Date.now() });
-              try {
-                await set.invoke("pdf");
-              } finally {
-                set({ kind: "nothing" });
-              }
-            }
-          : undefined
-      }
-      title="Generate PDF"
-      icon="file-pdf"
-    >
-      {state.kind === "generating pdf"
-        ? f(state.processedPages, state.book.pages.length, state.startedAt)
-        : undefined}
-    </Btn>
+      style={labelSpace}
+      onClick={state.kind === "nothing" ? start : undefined}
+      title={`Export to ${label}`}
+      icon={icon}
+      children={label}
+    />
   );
 };
 
@@ -126,7 +140,8 @@ export const Buttons = (props: StatePair) => (
   <div id="toolbar">
     <div>
       <ScanningButtons {...props} />
-      <Download {...props} />
+      <ExportButton {...props} format="pdf" />
+      <ExportButton {...props} format="djvu" />
       <PageButtons {...props} />
       <Btn
         onClick={() => props.set({ modal: { kind: "settings" } })}

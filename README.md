@@ -1,10 +1,10 @@
 # KociukScan
 
 A desktop app for scanning books on a flatbed scanner and turning the scans into a
-clean PDF. Built with Electron, React and TypeScript. Scanning goes through
+clean PDF or DjVu. Built with Electron, React and TypeScript. Scanning goes through
 [scanner-to-buffer](https://github.com/mateuszkitlas/scanner-to-buffer), image
-processing through [sharp](https://sharp.pixelplumbing.com/) and PDF output through
-[PDFKit](https://pdfkit.org/).
+processing through [sharp](https://sharp.pixelplumbing.com/), PDF output through
+[PDFKit](https://pdfkit.org/) and DjVu output through [DjVuLibre](https://djvu.sourceforge.net/).
 
 ## Features
 
@@ -19,7 +19,8 @@ processing through [sharp](https://sharp.pixelplumbing.com/) and PDF output thro
   and right pages line up.
 - **Contrast** correction for the whole book.
 - **Duplicate**, **delete** and **re-scan** single pages.
-- **Export** to PDF, with progress and the time left.
+- **Export** to PDF or DjVu, with progress and the time left. The file is written only
+  when every page is done, so stopping an export leaves no half-written book.
 
 The project (page list, crop and rotation) is saved automatically and restored on the
 next start.
@@ -27,6 +28,8 @@ next start.
 ## Requirements
 
 - Node.js and npm (tested with Node 25)
+- For DjVu export, DjVuLibre's `c44` and `djvm` tools: `sudo apt install djvulibre-bin`
+  on Debian/Ubuntu, `brew install djvulibre` on macOS, or the DjVuLibre installer on Windows
 - A scanner supported by scanner-to-buffer:
   - Linux: SANE (`scanimage` must find your scanner)
   - Windows: WIA
@@ -43,7 +46,7 @@ npm start
 During development, run `npm run watch` in one terminal and `npm start` in another.
 Restart the app to pick up backend changes. Lint with `npm run eslint`.
 
-Scanned pages and the project file (`book.json`) are stored in `dist/tmp/`.
+Scanned pages, their thumbnails and the project file (`book.json`) are stored in `dist/tmp/`.
 
 ## Usage
 
@@ -52,7 +55,8 @@ Scanned pages and the project file (`book.json`) are stored in `dist/tmp/`.
    number next to it is the pause between pages in seconds. Stop with the stop icon.
 3. Click a page on the left. Drag the crop frame into place, tick **resize** to change
    its size, and straighten the page with the rotate buttons or the arrow keys.
-4. Click the PDF icon to export.
+4. Click **PDF** or **DjVu** to export. While it runs, the button shows the progress;
+   click it to stop.
 
 ## Keyboard shortcuts
 

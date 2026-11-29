@@ -9,8 +9,10 @@ import { ImportPages } from "./ImportPages.js";
 import { InitProps } from "./utils.mjs";
 import { registerRendererEndpoints } from "./endpoints.js";
 import { StatePair, useKociukState } from "./state.mjs";
+import { useKeyboardShortcuts } from "./keyboard.mjs";
+import { Color } from "../native/types.mjs";
 
-const Stx = ({ state, set }: StatePair) => {
+const Modals = ({ state, set }: StatePair) => {
   const statePair = { state, set };
   switch (state.modal?.kind) {
     case undefined:
@@ -61,7 +63,7 @@ const Stx = ({ state, set }: StatePair) => {
         case "deleteProject":
           return (
             <ModalYesNo
-              onYes={() => set(rs => ({ book: { ...rs.book, pages: [] } }))}
+              onYes={() => set.book({ pages: [] })}
               onClose={closeModalModal}
               children="Are you sure?"
             />
@@ -88,59 +90,27 @@ export const App = (props: InitProps) => {
   const statePair = { state, set };
   useEffect(() => registerRendererEndpoints(set), [set]);
   useEffect(() => void set.invoke("setBook", state.book), [state.book, set]);
-  useEffect(() => {
-    const pressed: Record<string, boolean> = {};
-    const onKeyDown = async ({ code, shiftKey, ctrlKey }: KeyboardEvent) => {
-      if (pressed[code]) return;
-      pressed[code] = true;
-      switch (`${code}${shiftKey ? "+" : "-"}`) {
-        case "ArrowDown-":
-          return set.current.nextPrevPage(1);
-        case "ArrowUp-":
-          return set.current.nextPrevPage(-1);
-        case "ArrowLeft-":
-          return set.current.rotate(-0.25);
-        case "ArrowRight-":
-          return set.current.rotate(0.25);
-        case "ArrowDown+":
-          return set.current.move(0, ctrlKey ? 5 : 1);
-        case "ArrowUp+":
-          return set.current.move(0, ctrlKey ? -5 : -1);
-        case "ArrowLeft+":
-          return set.current.move(ctrlKey ? -5 : -1, 0);
-        case "ArrowRight+":
-          return set.current.move(ctrlKey ? 5 : 1, 0);
-        case "KeyD-":
-          return state.cPageFull && set.pages.duplicate(state.cPageFull.id);
-        case "Delete-":
-          return set(rs =>
-            rs.cPageIdx === undefined
-              ? {}
-              : { modal: { kind: "deletePage", pageIdx: rs.cPageIdx } },
-          );
-      }
-    };
-    const onKeyUp = ({ code }: KeyboardEvent) => {
-      pressed[code] = false;
-    };
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("keyup", onKeyUp);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("keyup", onKeyUp);
-    };
-  }, [set, state.cPageIdx, state.cPageFull]);
+  useKeyboardShortcuts(set);
+  const { book, tmpPath } = state;
 
   return (
     <>
       <Buttons {...statePair} />
       <div style={{ width: offset.x, height: useMainPageSize().height, overflowY: "scroll" }}>
         {state.fullPages.map(p => (
-          <MiniPage key={`${p.id}-${p.idx}`} page={p} {...statePair} />
+          <MiniPage
+            key={`${p.id}-${p.idx}`}
+            page={p}
+            tmpPath={tmpPath}
+            width={book.width}
+            height={book.height}
+            contrast={Color.merge(p, book).contrast}
+            set={set}
+          />
         ))}
       </div>
       <CurrentPage page={state.cPageFull} {...statePair} />
-      <Stx {...statePair} />
+      <Modals {...statePair} />
     </>
   );
 };

@@ -5,7 +5,7 @@ import { Select } from "../Select.js";
 
 const Devices = (props: { devices: string[]; current?: string; set: SetState }) => (
   <>
-    `(${props.devices.length}):`
+    ({props.devices.length}):
     <ul>
       {props.devices.map(device => (
         <li key={device}>
@@ -45,7 +45,7 @@ export const Settings = ({ set, state, modal }: StatePair & { modal: SettingsMod
       <li>
         <Select
           options={[150, 200, 300]}
-          onChange={dpi => set(rs => ({ book: { ...rs.book, dpi } }))}
+          onChange={dpi => set.book({ dpi })}
           value={state.book.dpi}
           onKey={v => v}
           onRender={v => <>{v} DPI</>}

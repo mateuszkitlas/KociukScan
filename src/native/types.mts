@@ -42,3 +42,5 @@ export namespace Page {
     color: Color;
   }
 }
+
+export type ExportFormat = "pdf" | "djvu";

@@ -1,4 +1,4 @@
-import { CSSProperties, createElement, useMemo } from "react";
+import { CSSProperties } from "react";
 import { renderToStaticMarkup } from "react-dom/server.js";
 import { has } from "../native/utils.mjs";
 
@@ -71,6 +71,13 @@ const paths = s({
       <path fillRule="evenodd" clipRule="evenodd" d="M5 5H6V4H13V11H12V12H14V5V3H12H5V5Z" />
     </>
   ),
+  file: (
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M13.71 4.29l-3-3L10 1H4L3 2v12l1 1h9l1-1V5l-.29-.71zM13 14H4V2h5v4h4v8zm-3-9V2l3 3h-3z"
+    />
+  ),
   "file-pdf": (
     <path
       fillRule="evenodd"
@@ -133,10 +140,17 @@ export const Icon = ({ name, ...style }: IconProps) => {
   );
 };
 
-export const useBackgroundImage = (props: IconProps) =>
-  useMemo(
-    () =>
-      "url(data:image/svg+xml," +
-      encodeURIComponent(renderToStaticMarkup(createElement(() => <Icon {...props} />))),
-    [props],
-  );
+const backgroundImages = new Map<string, string>();
+
+/** The icon as a CSS background-image value. */
+export const backgroundImage = (props: IconProps) => {
+  const key = JSON.stringify(props);
+  let url = backgroundImages.get(key);
+  if (url === undefined) {
+    url = `url(data:image/svg+xml,${encodeURIComponent(
+      renderToStaticMarkup(<Icon {...props} />),
+    )})`;
+    backgroundImages.set(key, url);
+  }
+  return url;
+};

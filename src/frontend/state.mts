@@ -9,6 +9,16 @@ export type StatePair = { state: X[0]; set: X[1] };
 export type SetState = X[1];
 type X = ReturnType<typeof useKociukState>;
 
+const derive = (state: State) => {
+  const fullPages = State.fullPages(state.book.pages, state.cPageIdx);
+  return {
+    fullPages,
+    cPageFull: arrayGet(fullPages, state.cPageIdx),
+  };
+};
+
+type Crop = { x: number; y: number; width: number; height: number };
+
 export const useKociukState = (props: InitProps) => {
   const [state, set] = usePartialState(
     satisfies<State.Common>({
@@ -16,13 +26,7 @@ export const useKociukState = (props: InitProps) => {
       ...props,
     }),
     satisfies<State.Union>({ kind: "nothing" }),
-    state => {
-      const fullPages = State.fullPages(state.book.pages);
-      return {
-        fullPages,
-        cPageFull: arrayGet(fullPages, state.cPageIdx),
-      };
-    },
+    derive,
   );
   type SState = typeof state;
   return [
@@ -34,31 +38,34 @@ export const useKociukState = (props: InitProps) => {
         }));
       const setPages = (f: (pages: Page[], state: SState) => Page[]) =>
         book((_, rs) => ({ pages: f(rs.book.pages, rs) }));
-      type PageMod = (Partial<Page.Full> & { idx: number; id: number }) | undefined;
-      const mod = (arg: PageMod | ((prevState: SState) => PageMod)) =>
-        setPages((pages, state) => {
-          const x = typeof arg === "function" ? arg(state) : arg;
-          if (!x) return pages;
-          const { id, idx, ...page } = x;
-          return page && pages[idx]?.id === id
-            ? pages.with(idx, { ...pages[idx], ...page })
-            : pages;
-        });
+      /** Pages with new props for the current page, which then stops inheriting them. */
+      const withCurrentProps = (rs: SState, f: (props: Page.Props) => Partial<Page.Props>) => {
+        const page = rs.cPageFull;
+        return page
+          ? rs.book.pages.with(page.idx, {
+              ...rs.book.pages[page.idx],
+              props: { ...page.props, ...f(page.props) },
+            })
+          : rs.book.pages;
+      };
+      const duplicate = (pages: Page[], idx: number) => [
+        ...pages.slice(0, idx + 1),
+        ...pages.slice(idx),
+      ];
       return Object.assign(set, {
         invoke: invoke(message => set({ modal: { kind: "error", message } })),
         current: {
           rotate: (deltaDeg: number) =>
-            mod(rs =>
-              rs.cPageFull
-                ? {
-                    ...rs.cPageFull,
-                    props: {
-                      ...rs.cPageFull.props,
-                      rotate: rs.cPageFull.props.rotate + deltaDeg,
-                    },
-                  }
-                : undefined,
-            ),
+            setPages((_, rs) => withCurrentProps(rs, p => ({ rotate: p.rotate + deltaDeg }))),
+          move: (deltaX: number, deltaY: number) =>
+            setPages((_, rs) => withCurrentProps(rs, p => ({ x: p.x + deltaX, y: p.y + deltaY }))),
+          /** Moves the crop frame on the current page, and resizes it for the whole book. */
+          crop: ({ x, y, width, height }: Partial<Crop>) =>
+            book((b, rs) => ({
+              width: width ?? b.width,
+              height: height ?? b.height,
+              pages: withCurrentProps(rs, p => ({ x: x ?? p.x, y: y ?? p.y })),
+            })),
           nextPrevPage: (deltaIndex: number) =>
             set(rs => ({
               cPageIdx:
@@ -66,19 +73,8 @@ export const useKociukState = (props: InitProps) => {
                   ? undefined
                   : validIndex(rs.book.pages, rs.cPageIdx + deltaIndex),
             })),
-          move: (deltaX: number, deltaY: number) =>
-            mod(rs =>
-              rs.cPageFull
-                ? {
-                    ...rs.cPageFull,
-                    props: {
-                      ...rs.cPageFull.props,
-                      x: rs.cPageFull.props.x + deltaX,
-                      y: rs.cPageFull.props.y + deltaY,
-                    },
-                  }
-                : undefined,
-            ),
+          duplicate: () =>
+            setPages((pages, rs) => (rs.cPageFull ? duplicate(pages, rs.cPageFull.idx) : pages)),
         },
         book: Object.assign(book, {
           color: (c: Partial<Color>) =>
@@ -86,12 +82,7 @@ export const useKociukState = (props: InitProps) => {
         }),
         pages: Object.assign(setPages, {
           del: (idx: number) => setPages(pages => pages.filter((_, i) => i !== idx)),
-          mod,
-          duplicate: (id: number) =>
-            setPages(pages => {
-              const idx = pages.findIndex(p => p.id === id);
-              return [...pages.slice(0, idx + 1), ...pages.slice(idx)];
-            }),
+          duplicate: (idx: number) => setPages(pages => duplicate(pages, idx)),
         }),
       });
     }, [set]),

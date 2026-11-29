@@ -1,5 +1,5 @@
 import { offset } from "./offset.mjs";
-import { IconProps, useBackgroundImage } from "./icon.js";
+import { IconProps, backgroundImage } from "./icon.js";
 
 export const Dragger = ({
   icon,
@@ -19,8 +19,6 @@ export const Dragger = ({
   onMouseUp: (xy: { x: number; y: number }) => void;
   zoom: number;
 }) => {
-  let offsetX = 0;
-  let offsetY = 0;
   return (
     <div
       draggable={false}
@@ -32,31 +30,40 @@ export const Dragger = ({
         top: css.top * zoom,
         width: css.width * zoom,
         height: css.height * zoom,
-        backgroundImage: useBackgroundImage({ ...icon, color: "#000" }),
+        backgroundImage: backgroundImage({ ...icon, color: "#000" }),
         border: "1px dashed #000",
         outline: "1px dashed #fff",
       }}
       onMouseDown={e => {
+        // Moves the element directly while dragging and reports where it ended up on release,
+        // which may be outside the element when a filter held it back.
         e.stopPropagation();
-        const el = e.target as HTMLDivElement;
-        offsetX = e.clientX - el.getBoundingClientRect().left;
-        offsetY = e.clientY - el.getBoundingClientRect().top;
-        document.onmousemove = function (e) {
-          e.stopPropagation();
+        const el = e.currentTarget;
+        const rect = el.getBoundingClientRect();
+        const offsetX = e.clientX - rect.left;
+        const offsetY = e.clientY - rect.top;
+        let moved = false;
+        const onMove = (e: MouseEvent) => {
           const x = e.pageX - offsetX - offset.x;
           const y = e.pageY - offsetY - offset.y;
           if (filterX(x / zoom)) {
             el.style.left = `${x}px`;
+            moved = true;
           }
           if (filterY(y / zoom)) {
             el.style.top = `${y}px`;
+            moved = true;
           }
-          el.onmouseup = function (e) {
-            e.stopPropagation();
-            document.onmousemove = null;
-            onMouseUp({ x: parseInt(el.style.left) / zoom, y: parseInt(el.style.top) / zoom });
-          };
         };
+        const onUp = () => {
+          document.removeEventListener("mousemove", onMove);
+          document.removeEventListener("mouseup", onUp);
+          if (moved) {
+            onMouseUp({ x: parseFloat(el.style.left) / zoom, y: parseFloat(el.style.top) / zoom });
+          }
+        };
+        document.addEventListener("mousemove", onMove);
+        document.addEventListener("mouseup", onUp);
       }}
     ></div>
   );

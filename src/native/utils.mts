@@ -2,15 +2,10 @@
 export type AnyFun = (...args: any[]) => any;
 export type SRecord<T> = Record<string, T>;
 export type URecord = SRecord<unknown>;
-export type NRecord = SRecord<never>;
 export type Falsy = false | "" | 0 | null | undefined;
-export type MaybeAwaited<T> = Awaited<T> | T;
 
 export const notFalsy = <T,>(t: T): t is Exclude<T, Falsy> => !!t;
 export const satisfies = <T,>(t: T) => t;
-export const throwExp = (e: Error | string) => {
-  throw typeof e === "string" ? new Error(e) : e;
-};
 
 export const safe =
   <F extends AnyFun, T>(f: F, onError: (err: Error) => T) =>
@@ -21,14 +16,6 @@ export const safe =
       return onError(toError(e));
     }
   };
-
-export const tryOrUndefined = <T,>(f: () => T) => {
-  try {
-    return f();
-  } catch {
-    return undefined;
-  }
-};
 
 export function jsonSafeParse<T>(text: string): T | undefined;
 export function jsonSafeParse<T>(text: string, defaultValue: T): T;
@@ -43,10 +30,6 @@ export function jsonSafeParse<T>(text: string, defaultValue?: T) {
 export const pick = <T extends SRecord<any>, K extends keyof T & string>(t: T, keys: K[]) =>
   Object.fromEntries(keys.filter(k => k in t).map(k => [k, t[k]] as [K, T[K]])) as Pick<T, K>;
 
-export function assertNotFalsy<T>(t: T, name: string): asserts t is Exclude<T, Falsy> {
-  if (!t) throwExp(`${name} is falsy ${t}`);
-}
-
 export const arrayGet = <T,>(arr: T[], index?: number) =>
   index === undefined ? undefined : arr[index];
 
@@ -54,23 +37,10 @@ export const validIndex = (arr: unknown[], index: number) =>
   index < 0 ? 0 : arr.length <= index ? arr.length - 1 : index;
 
 export const idToPng = (tmpPath: string, id: number) => `${tmpPath}/${id}.png`;
+export const idToThumbnail = (tmpPath: string, id: number) => `${tmpPath}/${id}.thumb.jpg`;
 
 export const sleep = (seconds: number) =>
   new Promise(resolve => setTimeout(resolve, 1000 * seconds));
-
-export function arrayBufferToBuffer(ab: ArrayBuffer) {
-  const buf = Buffer.alloc(ab.byteLength);
-  const view = new Uint8Array(ab);
-  for (let i = 0; i < buf.length; ++i) {
-    buf[i] = view[i];
-  }
-  return buf;
-}
-
-export const tapLog = <T,>(t: T) => {
-  console.log("tapLog", t);
-  return t;
-};
 
 interface TypeByTypeof {
   string: string;
@@ -111,14 +81,11 @@ export function toError(o: unknown): Error {
     : new Error(`Unknown error ${o}`);
 }
 
-export const formatError = (e: Error) =>
-  [`${e.name}: ${e.message}`, tryOrUndefined(() => `cause: ${JSON.stringify(e.cause)}`), e.stack]
-    .filter(notFalsy)
-    .join("\n\n");
-
-export const bound = <T, K extends keyof T>(t: T, k: K): T[K] extends AnyFun ? T[K] : never =>
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (t[k] as any).bind(t);
+/** Shallow equality of two objects' own enumerable properties. */
+export const shallowEqual = <T extends object>(a: T, b: T) => {
+  const keys = Object.keys(a) as (keyof T)[];
+  return keys.length === Object.keys(b).length && keys.every(k => Object.is(a[k], b[k]));
+};
 
 export const calcScale = (
   window: { width: number; height: number },
