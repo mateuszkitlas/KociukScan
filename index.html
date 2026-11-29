@@ -2,13 +2,20 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta
-      http-equiv="Content-Security-Policy"
-      content="default-src 'self' file:; img-src 'self' file: data:; style-src 'self' file: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' file: data: https://fonts.gstatic.com"
-    />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- maximum-scale: no zoom-in when a field is focused on iOS; viewport-fit: a phone's whole screen -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#15120E" />
     <title>KociukScan</title>
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <!-- an app on the phone's home screen. use-credentials: behind the tunnel's Google sign-in the manifest needs the
+         sign-in cookie too -->
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="KociukScan" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- the dark background before the styles come: no white page -->
     <style>
       html,
       body {
@@ -19,6 +26,6 @@
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="./src/frontend/main.tsx"></script>
+    <script type="module" src="/src/frontend/main.tsx"></script>
   </body>
 </html>

@@ -4,7 +4,8 @@ import {useState, type ReactNode} from "react";
 import {Button, IconButton} from "../../kit/ui/Button.tsx";
 import {Select, type SelectOption} from "../../kit/ui/Select.tsx";
 import type {DjvuEncoding} from "../native/types.ts";
-import {deleteAllPages} from "./actions.ts";
+import {CAMERA, deleteAllPages, hasCamera} from "./actions.ts";
+import {backend} from "./backend.ts";
 import type {StatePair} from "./state.ts";
 import styles from "./Settings.module.css";
 
@@ -31,10 +32,18 @@ type Devices = string[] | null | undefined;
 
 const Scanner = ({state, set}: StatePair) => {
   const [devices, setDevices] = useState<Devices>();
-  const found = [...new Set([...(devices ?? []), ...(state.device ? [state.device] : [])])];
+  const found = [...new Set([...(devices ?? []), ...(state.device && state.device !== CAMERA ? [state.device] : [])])];
+  const web = backend().kind === "web";
   const options: SelectOption<string>[] = [
-    {value: "", label: "The first one found", description: "Whichever scanner answers first"},
-    ...found.map((device) => ({value: device, label: device})),
+    {
+      value: "",
+      label: web ? "The computer's first scanner" : "The first one found",
+      description: "Whichever scanner answers first",
+    },
+    ...found.map((device) => ({value: device, label: device, description: web ? "The computer's" : undefined})),
+    ...(hasCamera()
+      ? [{value: CAMERA, label: "This device's camera", description: "A photo of each page, sent to the computer"}]
+      : []),
   ];
   const detect = async () => {
     setDevices(null);
@@ -55,7 +64,12 @@ const Scanner = ({state, set}: StatePair) => {
           label="Scanner"
           onChange={(device) => set({device: device || undefined})}
         />
-        <IconButton icon="search" title="Look for scanners" disabled={devices === null} onClick={() => void detect()} />
+        <IconButton
+          icon="search"
+          title={web ? "Look for the computer's scanners" : "Look for scanners"}
+          disabled={devices === null}
+          onClick={() => void detect()}
+        />
       </Field>
       {devices === null && <Note>Looking for scanners…</Note>}
       {devices?.length === 0 && <Note>No scanner found. Is it plugged in and on?</Note>}
@@ -101,10 +115,11 @@ const DJVU_ENCODINGS: SelectOption<DjvuEncoding>[] = [
   },
 ];
 
-export const Settings = ({state, set, width}: StatePair & {width: number}) => {
+/** `width`: the sidebar's (none: the whole width, a phone's) */
+export const Settings = ({state, set, width}: StatePair & {width?: number}) => {
   const count = state.book.pages.length;
   return (
-    <aside className={styles.settings} style={{width}} data-area="settings">
+    <aside className={styles.settings} style={width ? {width} : {flex: 1}} data-area="settings">
       <Scanner state={state} set={set} />
       <Section title="Pages">
         <Field label="Contrast" title="The whole book's; a page may add its own">

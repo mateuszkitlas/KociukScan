@@ -1,23 +1,32 @@
-// What the toolbar, the settings and the keys do with the book: scanning, deleting, exporting.
+// What the toolbar, the settings and the keys do with the book: scanning (with the computer's scanner, or with this
+// device's camera), importing, deleting, exporting.
 import {askConfirm} from "../../kit/ui/ask.ts";
-import type {ExportFormat} from "../native/types.ts";
+import type {ExportFormat, Page} from "../native/types.ts";
+import {backend} from "./backend.ts";
 import type {SetState, StatePair} from "./state.ts";
 
 export const formatNames: Record<ExportFormat, string> = {pdf: "PDF", djvu: "DjVu"};
 
-/** one page from the scanner, added at the end */
+/** the device that is this page's own camera (a phone's), not a scanner of the computer's */
+export const CAMERA = ":camera";
+
+/** a camera the page may use: a browser's page in a secure context (https, localhost), not the Electron app */
+export const hasCamera = () => backend().kind === "web" && typeof navigator.mediaDevices?.getUserMedia === "function";
+
+/** one page from the scanner (or the camera), added at the end */
 export const scanOne = async ({state, set}: StatePair) => {
+  if (state.device === CAMERA) return set({kind: "scanning one", camera: {mode: "one"}});
   set({kind: "scanning one"});
   try {
-    const page = await set.invoke("scanOne", state.device);
-    set.pages((pages) => [...pages, page]);
+    await set.invoke("scanOne", state.device); // the service adds it (the pageAdded broadcast)
   } finally {
     set({kind: "nothing"});
   }
 };
 
-/** pages one after another, `book.delay` apart, until stopped (each comes as the newPage broadcast) */
+/** pages one after another, `book.delay` apart, until stopped (each comes as the pageAdded broadcast) */
 export const scanMany = async ({state, set}: StatePair) => {
+  if (state.device === CAMERA) return set({kind: "scanning many", camera: {mode: "many"}});
   set({kind: "scanning many"});
   try {
     await set.invoke("scanMany", state.device);
@@ -26,14 +35,25 @@ export const scanMany = async ({state, set}: StatePair) => {
   }
 };
 
-/** a new scan in place of page `idx` (its own changes go: it inherits them as a new page does) */
+/** "Scan many" stopped: the scanner after the page it scans, the camera at once */
+export const stopScanning = ({state, set}: StatePair) => {
+  if (state.camera) set({kind: "nothing", camera: undefined});
+  else void set.invoke("scanAbort");
+};
+
+/** a page in place of page `idx`, its changes gone (it inherits them as a new page does) */
+export const replacePage = (set: SetState, idx: number, page: Page) =>
+  // a photographed one came at the end too (the service adds what it imports): only in its place
+  set.pages((pages) => pages.filter((p) => p.id !== page.id).with(idx, page));
+
+/** a new scan (or photo) in place of page `idx` */
 export const scanAgain = async ({state, set}: StatePair, idx: number) => {
   if (!(await askConfirm(`Scan page ${idx + 1} again? The new scan replaces it.`, {title: "Scan again", ok: "Scan"})))
     return;
+  if (state.device === CAMERA) return set({kind: "scanning one", camera: {mode: "one", replace: idx}});
   set({kind: "scanning one"});
   try {
-    const page = await set.invoke("scanOne", state.device);
-    set.pages((pages) => pages.with(idx, page));
+    replacePage(set, idx, await set.invoke("scanOne", state.device, false));
   } finally {
     set({kind: "nothing"});
   }
@@ -52,22 +72,42 @@ export const deleteAllPages = async (set: SetState, count: number) => {
   set({cPageIdx: undefined});
 };
 
-/** asks where to save the book (the main process's dialog), then writes it there */
+/** writes the book (the Electron app asks where; the launcher's server keeps it), then gives it to the user */
 export const exportBook = async (set: SetState, format: ExportFormat) => {
   set({kind: "exporting", format, processedPages: 0, startedAt: Date.now(), exported: undefined});
   try {
     const exported = await set.invoke("exportBook", format);
-    if (exported) set({exported});
+    if (exported) {
+      set({exported});
+      backend().exported(exported);
+    }
   } finally {
     set({kind: "nothing"});
   }
 };
 
-/** pages from PDF, DjVu or image files (none given: chosen in the main process's dialog), added as they come */
-export const importFiles = async (set: SetState, paths?: string[]) => {
+/** what Import takes: PDF, DjVu and images */
+export const IMPORTED = ".pdf,.djvu,.djv,application/pdf,image/vnd.djvu,image/*";
+
+/** files chosen in the system's picker (none: cancelled) */
+export const pickFiles = (accept: string) =>
+  new Promise<File[]>((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.multiple = true;
+    input.accept = accept;
+    input.addEventListener("change", () => resolve([...(input.files ?? [])]));
+    input.addEventListener("cancel", () => resolve([]));
+    input.click();
+  });
+
+/** the files' pages, added as they come (none given: chosen first) */
+export const importFiles = async (set: SetState, given?: File[]) => {
+  const files = given ?? (await pickFiles(IMPORTED));
+  if (!files.length) return;
   set({kind: "importing", done: 0, total: 0, startedAt: Date.now()});
   try {
-    await set.invoke("importFiles", paths);
+    await set.upload(files);
   } finally {
     set({kind: "nothing"});
   }

@@ -1,0 +1,160 @@
+// kociukscan in the launcher (kit/launcher/): the Vite server's API (kit/server/api.ts) runs the same service as
+// the Electron app (src/backend/service.ts), with the book in the checkout's data/book, and its pages (a browser
+// on the computer, a phone) reach it over HTTP:
+//
+//   POST /api/call/<name>   ← [args]        → {value}: one of the service's endpoints (scanning on this computer's
+//                                              scanners, exporting, the book)
+//   GET  /api/events                        → server-sent events, each {channel, args}: what the service tells the
+//                                              pages (pages added, the book changed elsewhere, progress)
+//   GET  /api/pages/<id>.png | <id>.thumb.jpg → a page's image, its thumbnail (kept for good: they never change)
+//   POST /api/import?name=<file name> ← the file → {value}: written to disk as it comes, then its pages imported
+//                                              (a PDF, a DjVu, an image: a phone's camera's photo too); how many
+//   GET  /api/exports/<file>                → the book last exported, downloaded
+import {createReadStream, createWriteStream, promises as fs} from "node:fs";
+import type {ServerResponse} from "node:http";
+import {join} from "node:path";
+import {pipeline} from "node:stream/promises";
+import type {Route} from "../../kit/server/api.ts";
+import {answer, readJsonBody} from "../../kit/server/http.ts";
+import {createService, type Service} from "../backend/service.ts";
+import type {ExportFormat} from "../native/types.ts";
+
+/** the endpoints a page may call over HTTP (not importFiles with paths: a page names no files on this computer) */
+const callable = [
+  "init",
+  "abortImport",
+  "scanOne",
+  "scanMany",
+  "scanAbort",
+  "exportBook",
+  "abortExport",
+  "listDevices",
+  "setBook",
+] as const satisfies (keyof Service)[];
+
+const HEARTBEAT_MS = 25_000;
+const BODY_LIMIT = 20 * 1024 * 1024;
+
+/** what an image is, from its first bytes (a page keeps a JPEG or a PNG as it came, under ".png") */
+const imageType = (head: Buffer) =>
+  head[0] === 0xff && head[1] === 0xd8
+    ? "image/jpeg"
+    : head.subarray(0, 4).toString("latin1") === "\x89PNG"
+      ? "image/png"
+      : head.subarray(8, 12).toString("latin1") === "WEBP"
+        ? "image/webp"
+        : head.subarray(0, 3).toString("latin1") === "GIF"
+          ? "image/gif"
+          : head.subarray(4, 12).toString("latin1").startsWith("ftypavi")
+            ? "image/avif"
+            : undefined;
+
+const sendFile = async (response: ServerResponse, path: string, headers: Record<string, string>) => {
+  const file = await fs.open(path).catch(() => undefined);
+  if (!file) return answer(response, 404, {error: "no such file"});
+  try {
+    const head = Buffer.alloc(12);
+    await file.read(head, 0, 12, 0);
+    const {size} = await file.stat();
+    const type = imageType(head);
+    response.writeHead(200, {"Content-Length": String(size), ...(type && {"Content-Type": type}), ...headers});
+  } finally {
+    await file.close();
+  }
+  await pipeline(createReadStream(path), response);
+  return true;
+};
+
+const exportTypes: Record<ExportFormat, string> = {pdf: "application/pdf", djvu: "image/vnd.djvu"};
+
+/** the routes, with the book in `data`/book (the checkout's data/, gitignored) and PDFKit's font in `fontPath` */
+export const kociukscanRoutes = (data: string, fontPath: string): Route[] => {
+  const dataPath = join(data, "book");
+  const uploads = join(data, "uploads");
+  const exports = join(data, "exports");
+
+  // the pages listening (each one's GET /api/events)
+  const listening = new Set<ServerResponse>();
+  const send = (channel: string, ...args: unknown[]) => {
+    const event = `data: ${JSON.stringify({channel, args})}\n\n`;
+    for (const response of listening) response.write(event);
+  };
+  setInterval(() => {
+    for (const response of listening) response.write(": still here\n\n");
+  }, HEARTBEAT_MS).unref();
+
+  const service: Promise<Service> = createService({
+    dataPath,
+    fontPath,
+    send,
+    exportTo: async (format) => {
+      await fs.mkdir(exports, {recursive: true});
+      return join(exports, `Book.${format}`);
+    },
+  });
+
+  const call: Route = async (request, response, url) => {
+    const name = url.pathname.match(/^\/api\/call\/(\w+)$/)?.[1];
+    if (!name) return false;
+    if (request.method !== "POST") return answer(response, 405, {error: "POST"});
+    if (!(callable as readonly string[]).includes(name)) return answer(response, 404, {error: `no ${name} here`});
+    const args = await readJsonBody(request, BODY_LIMIT);
+    const endpoint = (await service)[name as (typeof callable)[number]] as (...args: unknown[]) => unknown;
+    const value = await endpoint(...(Array.isArray(args) ? args : []));
+    if (name === "exportBook" && value) {
+      // where it is on this computer is not the page's: it downloads it by name
+      const {file, bytes, pages} = value as {file: string; bytes: number; pages: number};
+      return answer(response, 200, {value: {file, bytes, pages}});
+    }
+    return answer(response, 200, {value});
+  };
+
+  const events: Route = (request, response, url) => {
+    if (url.pathname !== "/api/events") return false;
+    response.writeHead(200, {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+      "X-Accel-Buffering": "no",
+    });
+    response.write("retry: 3000\n\n");
+    listening.add(response);
+    request.on("close", () => listening.delete(response));
+    return true;
+  };
+
+  const pages: Route = async (request, response, url) => {
+    const file = url.pathname.match(/^\/api\/pages\/(\d+(?:\.thumb\.jpg|\.png))$/)?.[1];
+    if (!file) return false;
+    await service; // its folder made
+    return sendFile(response, join(dataPath, file), {"Cache-Control": "public, max-age=31536000, immutable"});
+  };
+
+  const upload: Route = async (request, response, url) => {
+    if (url.pathname !== "/api/import") return false;
+    if (request.method !== "POST") return answer(response, 405, {error: "POST"});
+    // its kind is its extension (src/backend/import.ts); the rest of the name is not used
+    const extension = (url.searchParams.get("name") ?? "").match(/\.([a-z0-9]{1,5})$/i)?.[1]?.toLowerCase() ?? "jpg";
+    await fs.mkdir(uploads, {recursive: true});
+    const path = join(uploads, `${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`);
+    try {
+      await pipeline(request, createWriteStream(path));
+      return answer(response, 200, {value: await (await service).importFiles([path])});
+    } finally {
+      await fs.rm(path, {force: true});
+    }
+  };
+
+  const download: Route = async (request, response, url) => {
+    const match = url.pathname.match(/^\/api\/exports\/(Book\.(pdf|djvu))$/);
+    if (!match) return false;
+    const [, file, format] = match;
+    return sendFile(response, join(exports, file), {
+      "Content-Type": exportTypes[format as ExportFormat],
+      "Content-Disposition": `attachment; filename="${file}"`,
+      "Cache-Control": "no-store",
+    });
+  };
+
+  return [call, events, pages, upload, download];
+};

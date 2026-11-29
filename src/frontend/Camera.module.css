@@ -1,0 +1,56 @@
+/* the camera over the whole screen (Camera.tsx): its picture, and a bar with the shutter at the bottom */
+.camera {
+  position: fixed;
+  inset: 0;
+  z-index: 700;
+  display: flex;
+  flex-direction: column;
+  background: #000;
+}
+
+.picture {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  object-fit: contain;
+}
+
+.bar {
+  --tool: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px max(16px, var(--safe-right)) max(14px, var(--safe-bottom)) max(16px, var(--safe-left));
+  background: var(--panel-solid);
+}
+
+.count {
+  flex: 1;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+/* the shutter: a big ring, the seconds left in it while "many" counts down */
+.shutter {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 4px solid var(--linen);
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--linen);
+  font-family: var(--font-mono);
+  font-size: 18px;
+}
+
+.shutter:disabled {
+  opacity: 0.4;
+}
+
+.shutter:active:not(:disabled) {
+  transform: scale(0.94);
+}

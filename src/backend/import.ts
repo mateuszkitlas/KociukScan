@@ -155,12 +155,23 @@ const djvuSource = async (path: string): Promise<Source> => {
   };
 };
 
+/** what a page shows as it is; another format (a TIFF from a scanner) is made a PNG */
+const SHOWN = ["jpeg", "png", "webp", "gif", "avif"];
+
 const imageSource = (path: string): Source => ({
   count: 1,
-  read: async () => ({image: new Uint8Array(await fs.readFile(path))}),
+  read: async () => {
+    const image = new Uint8Array(await fs.readFile(path));
+    const {format, density} = await sharp(image).metadata();
+    return {
+      image: SHOWN.includes(format ?? "") ? image : await asPng(image),
+      // its own resolution, unless it is a camera's 72 (or none): then the book's, when it is exported
+      dpi: density && density >= 100 ? Math.round(density) : undefined,
+    };
+  },
 });
 
-/** Imports the files' pages one after another (a few at a time); returns how many came. */
+/** Imports the files' pages one after another (a few at a time); returns the pages that came. */
 export const importFiles = async (paths: string[], job: ImportJob) => {
   // a missing tool or a broken file says so before any page comes
   const ready = await Promise.all(
@@ -171,7 +182,7 @@ export const importFiles = async (paths: string[], job: ImportJob) => {
     }),
   );
   const dir = await fs.mkdtemp(join(tmpdir(), "kociukscan-import-"));
-  let added = 0;
+  const added: Page[] = [];
   try {
     for (const {path, kind, source} of ready) {
       const file = basename(path);
@@ -191,7 +202,7 @@ export const importFiles = async (paths: string[], job: ImportJob) => {
           (page) => {
             pending.delete(page);
             job.add(page);
-            added++;
+            added.push(page);
           },
           job.aborted,
           (done) => job.progress({file, done, total: source.count}),

@@ -1,28 +1,32 @@
 // The window: the toolbar, the page list at the left, the current page, the settings' sidebar at the right
-// (its width dragged), the status bar.
+// (its width dragged), the status bar. On a phone (a narrow screen): the toolbar, one of the three (the pages, the
+// page, the settings) as the tabs at the bottom choose, the status bar; the camera over it all while it scans.
 import {useEffect, useState} from "react";
 import {formatBytes} from "../../kit/client/format.ts";
 import {Progress} from "../../kit/ui/Button.tsx";
+import {useNarrow} from "../../kit/ui/device.ts";
 import {ResizeEdge} from "../../kit/ui/Split.tsx";
 import {StatusBar, type StatusItem} from "../../kit/ui/StatusBar.tsx";
+import {TabBar, type TabItem} from "../../kit/ui/Tabs.tsx";
 import {Tips} from "../../kit/ui/Tooltip.tsx";
 import {useLatest} from "../../kit/ui/useLatest.ts";
 import {formatNames, importFiles, progressText} from "./actions.ts";
 import {AppToolbar} from "./AppToolbar.tsx";
-import {registerRendererEndpoints} from "./endpoints.ts";
+import type {InitProps} from "./backend.ts";
+import {Camera} from "./Camera.tsx";
+import {registerRendererEndpoints, useBookSync} from "./endpoints.ts";
 import {useKeyboardShortcuts} from "./keyboard.ts";
 import {PageList} from "./MiniPage.tsx";
 import {CurrentPage} from "./page.tsx";
 import {usePref} from "./prefs.ts";
 import {Settings} from "./Settings.tsx";
 import {useKociukState, type StatePair} from "./state.ts";
-import type {InitProps} from "./utils.ts";
 import styles from "./App.module.css";
 
 const SETTINGS_WIDTH = {min: 220, max: 520, initial: 300};
 const clampWidth = (width: number) => Math.max(SETTINGS_WIDTH.min, Math.min(SETTINGS_WIDTH.max, width));
 
-const AppStatusBar = ({state}: StatePair) => {
+const AppStatusBar = ({state, narrow}: StatePair & {narrow: boolean}) => {
   const count = state.book.pages.length;
   const left: StatusItem[] = [{key: "pages", content: count === 1 ? "1 page" : `${count} pages`}];
   if (state.cPageFull) left.push({key: "page", content: `Page ${state.cPageFull.idx + 1}`});
@@ -53,7 +57,7 @@ const AppStatusBar = ({state}: StatePair) => {
       content: `${file}: ${formatBytes(bytes)}, ${formatBytes(bytes / pages)} a page`,
     });
   }
-  return <StatusBar left={left} right={right} />;
+  return <StatusBar left={left} right={right} narrow={narrow} />;
 };
 
 /** files dragged over the window (shown) and dropped on it: imported, as the toolbar's Import does */
@@ -72,10 +76,8 @@ const useFileDrop = ({state, set}: StatePair) => {
     const onDrop = (event: DragEvent) => {
       event.preventDefault();
       setOver(false);
-      const paths = [...(event.dataTransfer?.files ?? [])]
-        .map((file) => window.kociukscan.pathOf(file))
-        .filter(Boolean);
-      if (paths.length && idle.current) void importFiles(set, paths);
+      const files = [...(event.dataTransfer?.files ?? [])];
+      if (files.length && idle.current) void importFiles(set, files);
     };
     window.addEventListener("dragover", onOver);
     window.addEventListener("dragleave", onLeave);
@@ -89,36 +91,72 @@ const useFileDrop = ({state, set}: StatePair) => {
   return over;
 };
 
+type PhoneTab = "pages" | "page" | "settings";
+
+const PHONE_TABS: TabItem<PhoneTab>[] = [
+  {key: "pages", label: "Pages", icon: "library"},
+  {key: "page", label: "Page", icon: "file"},
+  {key: "settings", label: "Settings", icon: "inspector"},
+];
+
+/** a phone's: one of the pages, the page, the settings, as its tabs at the bottom choose (a page chosen: shown) */
+const PhoneBody = (statePair: StatePair) => {
+  const [tab, setTab] = useState<PhoneTab>("pages");
+  // a page chosen (in the list, or by another way): the page shown
+  const chosen = statePair.state.cPageIdx;
+  const [seen, setSeen] = useState(chosen);
+  if (chosen !== seen) {
+    setSeen(chosen);
+    if (chosen !== undefined) setTab("page");
+  }
+  return (
+    <>
+      <div className={styles.main}>
+        {tab === "pages" && <PageList {...statePair} wide />}
+        {tab === "page" && <CurrentPage {...statePair} />}
+        {tab === "settings" && <Settings {...statePair} />}
+      </div>
+      <TabBar tabs={PHONE_TABS} active={tab} onChoose={setTab} icons bottom label="What is shown" />
+    </>
+  );
+};
+
 export const App = (props: InitProps) => {
   const [state, set] = useKociukState(props);
   const statePair = {state, set};
-  useEffect(() => registerRendererEndpoints(set), [set]);
-  useEffect(() => void set.invoke("setBook", state.book), [state.book, set]);
+  useEffect(() => registerRendererEndpoints(set, props.book), [set, props.book]);
+  useBookSync(state.book, set);
   useKeyboardShortcuts(statePair);
   const dropping = useFileDrop(statePair);
+  const narrow = useNarrow();
   const [settingsWidth, setSettingsWidth] = usePref("settings width", SETTINGS_WIDTH.initial, (kept) =>
     typeof kept === "number" ? clampWidth(kept) : undefined,
   );
 
   return (
     <div className={styles.app} data-dropping={dropping || undefined}>
-      <AppToolbar {...statePair} />
-      <div className={styles.main}>
-        <PageList {...statePair} />
-        <CurrentPage {...statePair} />
-        <ResizeEdge
-          axis="x"
-          sign={-1}
-          size={settingsWidth}
-          clamp={clampWidth}
-          reset={SETTINGS_WIDTH.initial}
-          title="Drag: the settings wider or narrower"
-          label="The settings' width"
-          onSize={setSettingsWidth}
-        />
-        <Settings {...statePair} width={settingsWidth} />
-      </div>
-      <AppStatusBar {...statePair} />
+      <AppToolbar {...statePair} narrow={narrow} />
+      {narrow ? (
+        <PhoneBody {...statePair} />
+      ) : (
+        <div className={styles.main}>
+          <PageList {...statePair} />
+          <CurrentPage {...statePair} />
+          <ResizeEdge
+            axis="x"
+            sign={-1}
+            size={settingsWidth}
+            clamp={clampWidth}
+            reset={SETTINGS_WIDTH.initial}
+            title="Drag: the settings wider or narrower"
+            label="The settings' width"
+            onSize={setSettingsWidth}
+          />
+          <Settings {...statePair} width={settingsWidth} />
+        </div>
+      )}
+      <AppStatusBar {...statePair} narrow={narrow} />
+      {state.camera && <Camera {...statePair} />}
       <Tips />
     </div>
   );

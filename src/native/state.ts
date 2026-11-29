@@ -11,6 +11,8 @@ export type StateCommon = {
   device?: string;
   /** the last book written, for its size */
   exported?: ExportResult;
+  /** this device's camera open as the scanner: one page (in place of page `replace`), or many */
+  camera?: {mode: "one" | "many"; replace?: number};
 };
 
 export type StateUnion =

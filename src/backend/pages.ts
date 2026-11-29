@@ -13,6 +13,7 @@ const writeThumbnail = async (tmpPath: string, id: number, image: string | Uint8
   writeFileAtomic(
     idToThumbnail(tmpPath, id),
     await sharp(image)
+      .autoOrient()
       .flatten({background: white})
       .resize({width: 400, withoutEnlargement: true})
       .jpeg({quality: 80})
@@ -28,7 +29,10 @@ export const newPageId = () => (lastId = Math.max(Date.now(), lastId + 1));
  * thumbnail for the page list. `dpi`: its resolution, when known (else the image's own, if it says).
  */
 export const savePage = async (tmpPath: string, image: Uint8Array, dpi?: number): Promise<Page> => {
-  const {width, height, density} = await sharp(image).metadata(); // reads the header only
+  // the header only; a photo's EXIF orientation is how it is seen (the page shows it so, sharp turns it so)
+  const metadata = await sharp(image).metadata();
+  const {density} = metadata;
+  const {width, height} = metadata.autoOrient ?? metadata;
   if (!width || !height) throw new Error("Unsupported image");
   const id = newPageId();
   await Promise.all([fs.writeFile(idToPng(tmpPath, id), image), writeThumbnail(tmpPath, id, image)]);
@@ -52,6 +56,7 @@ export const createMissingThumbnails = async (tmpPath: string, pages: Page[]) =>
 /** Rotates, crops and adjusts the contrast of a page for export. */
 export const renderPage = (tmpPath: string, page: ProcessPage) =>
   sharp(idToPng(tmpPath, page.id))
+    .autoOrient()
     // Opaque output: pdfkit splits an alpha channel out pixel by pixel in JavaScript.
     .flatten({background: white})
     .rotate(page.rotate, {background: white})

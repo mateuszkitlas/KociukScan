@@ -2,13 +2,10 @@ import {createWriteStream, promises as fs} from "node:fs";
 import {tmpdir} from "node:os";
 import {basename, join} from "node:path";
 import {finished} from "node:stream/promises";
-import {dialog} from "electron";
-import open from "open";
 import pdfkit from "pdfkit";
 import type {Sharp} from "sharp";
 import {processPages, type ProcessPage} from "../native/logic.ts";
 import type {Book, DjvuEncoding, ExportFormat, ExportResult} from "../native/types.ts";
-import {broadcast} from "./broadcast.ts";
 import {renderPage} from "./pages.ts";
 import {findTools, runTool} from "./tools.ts";
 import {inOrder} from "./work.ts";
@@ -19,20 +16,17 @@ interface ExportJob {
   fontPath: string;
   book: Book;
   aborted: () => boolean;
+  /** how many pages are done */
+  progress: (done: number) => void;
 }
 
-const formats: Record<ExportFormat, {name: string; extension: string}> = {
-  pdf: {name: "PDF document", extension: "pdf"},
-  djvu: {name: "DjVu document", extension: "djvu"},
-};
-
-/** pages rendered a few at a time, added in order, each told to the page */
+/** the job's pages rendered a few at a time, added in order, how many are done told */
 const renderInOrder = <T>(
-  pages: ProcessPage[],
+  job: ExportJob,
   render: (page: ProcessPage, idx: number) => Promise<T>,
   add: (result: T, page: ProcessPage) => void,
-  stop: () => boolean,
-) => inOrder(pages, render, add, stop, (done) => broadcast("exportProgress", done));
+  stop: () => boolean = job.aborted,
+) => inOrder(processPages(job.book), render, add, stop, job.progress);
 
 /** a page's size in points (1/72 inch), from its pixels and resolution */
 const points = (pixels: number, dpi: number) => (pixels * 72) / dpi;
@@ -45,7 +39,7 @@ const writePdf = async (path: string, job: ExportJob) => {
   doc.pipe(out);
   try {
     const complete = await renderInOrder(
-      processPages(job.book),
+      job,
       (page) => renderPage(job.tmpPath, page).png().toBuffer(),
       (png, {crop, dpi}) => {
         const [width, height] = [points(crop.width, dpi), points(crop.height, dpi)];
@@ -101,7 +95,7 @@ const writeDjvu = async (
   try {
     const pageFiles: string[] = [];
     const complete = await renderInOrder(
-      processPages(job.book),
+      job,
       async (page, idx) => {
         const name = String(idx).padStart(5, "0");
         const djvu = join(dir, `${name}.djvu`);
@@ -120,7 +114,6 @@ const writeDjvu = async (
         return `${name}.djvu`;
       },
       (file) => pageFiles.push(file),
-      job.aborted,
     );
     // Relative page names keep the command line short (Windows allows 32k characters).
     if (complete) await runTool(tools.djvm as string, ["-c", path, ...pageFiles], dir);
@@ -131,19 +124,19 @@ const writeDjvu = async (
 };
 
 /**
- * Asks where to save the book and writes it there. The file is replaced only when every page is done, and then
- * opened in the default viewer. Returns what was written (nothing: cancelled or stopped).
+ * Writes the book where `exportTo` says (asked only once the tools are there). The file is replaced only when every
+ * page is done. Returns what was written, and where (nothing: cancelled or stopped).
  */
-export const exportBook = async (format: ExportFormat, job: ExportJob): Promise<ExportResult | undefined> => {
+export const exportBook = async (
+  format: ExportFormat,
+  job: ExportJob,
+  exportTo: (format: ExportFormat) => Promise<string | undefined>,
+): Promise<(ExportResult & {path: string}) | undefined> => {
   if (!job.book.pages.length) throw new Error("There are no pages to export.");
   const encoding = job.book.djvu ?? "color";
-  const tools = format === "djvu" ? await djvuTools(encoding) : undefined; // before the dialog
-  const {name, extension} = formats[format];
-  const {canceled, filePath} = await dialog.showSaveDialog({
-    defaultPath: `Book.${extension}`,
-    filters: [{name, extensions: [extension, extension.toUpperCase()]}],
-  });
-  if (canceled || !filePath) return;
+  const tools = format === "djvu" ? await djvuTools(encoding) : undefined; // before the question where
+  const filePath = await exportTo(format);
+  if (!filePath) return;
   const partPath = `${filePath}.part`;
   try {
     const complete = tools ? await writeDjvu(partPath, job, encoding, tools) : await writePdf(partPath, job);
@@ -153,6 +146,5 @@ export const exportBook = async (format: ExportFormat, job: ExportJob): Promise<
     await fs.rm(partPath, {force: true}).catch(() => undefined);
   }
   const {size} = await fs.stat(filePath);
-  await open(filePath);
-  return {file: basename(filePath), bytes: size, pages: job.book.pages.length};
+  return {file: basename(filePath), bytes: size, pages: job.book.pages.length, path: filePath};
 };

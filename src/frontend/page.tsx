@@ -2,7 +2,8 @@
 import {useLayoutEffect, useRef, useState, type RefObject} from "react";
 import {getPixelsByAngle, scaleByPage} from "../native/logic.ts";
 import {mergeColor, type FullPage} from "../native/types.ts";
-import {calcScale, idToPng, pick} from "../native/utils.ts";
+import {calcScale, pick} from "../native/utils.ts";
+import {backend} from "./backend.ts";
 import {Image} from "./Image.tsx";
 import {ResizableDragger} from "./ResizableDragger.tsx";
 import type {StatePair} from "./state.ts";
@@ -37,7 +38,7 @@ const MoveResize = ({
   return (
     <>
       <Image
-        src={idToPng(state.tmpPath, page.id)}
+        src={backend().pageUrl(page.id)}
         scale={sbp * zoom}
         contrast={mergeColor(page, state.book).contrast}
         rotate={page.props.rotate}

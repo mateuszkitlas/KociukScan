@@ -1,0 +1,16 @@
+{
+  "name": "KociukScan",
+  "short_name": "KociukScan",
+  "description": "Books scanned page by page, with the computer's scanner or the phone's camera, as PDF or DjVu",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a0907",
+  "theme_color": "#15120e",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

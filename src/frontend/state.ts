@@ -1,10 +1,12 @@
 import type {Book, Color, Page, PageProps} from "../native/types.ts";
 import {fullPages as toFullPages, type State, type StateCommon, type StateUnion} from "../native/state.ts";
 import {usePartialState} from "./react.ts";
-import {type InitProps, invoke} from "./utils.ts";
-import {arrayGet, satisfies, validIndex} from "../native/utils.ts";
+import {backend, type InitProps, invoke} from "./backend.ts";
+import {arrayGet, satisfies, toError, validIndex} from "../native/utils.ts";
 import {useMemo} from "react";
 import {tell} from "../../kit/ui/ask.ts";
+import {isPhone} from "../../kit/ui/device.ts";
+import {CAMERA, hasCamera} from "./actions.ts";
 
 export type StatePair = {state: X[0]; set: X[1]};
 export type SetState = X[1];
@@ -24,6 +26,8 @@ export const useKociukState = (props: InitProps) => {
   const [state, set] = usePartialState(
     satisfies<StateCommon>({
       allowPageResize: false,
+      // a phone scans with its camera
+      device: isPhone() && hasCamera() ? CAMERA : undefined,
       ...props,
     }),
     satisfies<StateUnion>({kind: "nothing"}),
@@ -50,8 +54,17 @@ export const useKociukState = (props: InitProps) => {
           : rs.book.pages;
       };
       const duplicate = (pages: Page[], idx: number) => [...pages.slice(0, idx + 1), ...pages.slice(idx)];
+      const report = (message: string) => void tell(message, {title: "Error"});
       return Object.assign(set, {
-        invoke: invoke((message) => void tell(message, {title: "Error"})),
+        invoke: invoke(report),
+        /** files' pages imported (picked, dropped, photographed); what goes wrong is told */
+        upload: (files: File[]) =>
+          backend()
+            .importFiles(files)
+            .catch((e) => {
+              report(toError(e).message);
+              throw e;
+            }),
         current: {
           rotate: (deltaDeg: number) =>
             setPages((_, rs) => withCurrentProps(rs, (p) => ({rotate: p.rotate + deltaDeg}))),

@@ -1,11 +1,13 @@
-// What the main process tells the page (src/backend/broadcast.ts sends it).
-import {tell} from "../../kit/ui/ask.ts";
+// What the service tells the page (src/backend/service.ts broadcasts it), and the book kept the same on every page
+// open on it (the Electron window; in the launcher, a browser and a phone at once).
+import {useEffect} from "react";
 import type {ImportProgress} from "../backend/import.ts";
-import type {Page} from "../native/types.ts";
+import type {Book, Page} from "../native/types.ts";
 import type {AnyFun, SRecord} from "../native/utils.ts";
+import {backend} from "./backend.ts";
 import type {SetState} from "./state.ts";
 
-const beep = () => {
+export const beep = () => {
   const context = new AudioContext();
   const o = context.createOscillator();
   o.type = "sine";
@@ -17,31 +19,56 @@ const beep = () => {
   }, 300);
 };
 
+/** this page among the others open on the book */
+const clientId = Math.random().toString(36).slice(2);
+
+/** the book as this page last sent it or heard it: what came from elsewhere is not sent back */
+let synced = "";
+
+/** the book from elsewhere (the service, another page) taken as this page's */
+const takeBook = (set: SetState, book: Book) => {
+  synced = JSON.stringify(book);
+  set({book});
+};
+
+/** sends the book whenever this page changes it */
+export const useBookSync = (book: Book, set: SetState) =>
+  useEffect(() => {
+    const json = JSON.stringify(book);
+    if (json === synced) return;
+    synced = json;
+    void set.invoke("setBook", book, clientId);
+  }, [book, set]);
+
 const endpoints = (set: SetState) =>
   ({
-    /** a page of "Scan many" */
-    newPage: (page: Page) => {
-      beep();
-      set.pages((pages) => [...pages, page]);
+    /** a page the service added to the book: scanned (a beep), imported, photographed */
+    pageAdded: (page: Page, scanned?: boolean) => {
+      if (scanned) beep();
+      set.pages((pages) => (pages.some((p) => p.id === page.id) ? pages : [...pages, page]));
+    },
+    /** the book as another page changed it (none: as the service has it) */
+    book: (book: Book, from?: string) => {
+      if (from !== clientId) takeBook(set, book);
     },
     exportProgress: (processedPages: number) => set((rs) => (rs.kind === "exporting" ? {...rs, processedPages} : {})),
-    /** a page of an import, in the files' order */
-    importedPage: (page: Page) => set.pages((pages) => [...pages, page]),
     importProgress: ({file, done, total}: ImportProgress) =>
       set((rs) =>
         rs.kind === "importing"
           ? {...rs, file, done, total, startedAt: rs.file === file ? rs.startedAt : Date.now()}
           : {},
       ),
-    error: (message: string) => void tell(message, {title: "Error"}),
   }) satisfies SRecord<AnyFun>;
 
 export type RendererEndpoints = ReturnType<typeof endpoints>;
 
-/** listens to the main process; the function returned stops */
-export const registerRendererEndpoints = (set: SetState) => {
+/** listens to the service; the function returned stops */
+export const registerRendererEndpoints = (set: SetState, initial: Book) => {
+  synced = JSON.stringify(initial);
   const stops = Object.entries(endpoints(set) as SRecord<AnyFun>).map(([channel, listener]) =>
-    window.kociukscan.on(channel, listener),
+    backend().on(channel, listener),
   );
+  // what it missed while it could not hear: the book as it is now
+  stops.push(backend().onReconnect(() => void set.invoke("init").then(({book}) => takeBook(set, book))));
   return () => stops.forEach((stop) => stop());
 };

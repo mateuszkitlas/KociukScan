@@ -14,6 +14,23 @@
   scrollbar-color: color-mix(in srgb, var(--linen) 30%, transparent) transparent;
 }
 
+/* the whole width (a phone's): the pages in rows */
+.list[data-wide] {
+  flex: 1;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: center;
+  width: auto;
+  padding: 10px;
+  border-right: 0;
+}
+
+/* the kit has buttons side by side touch: pages apart all the same */
+.list[data-wide] > .page {
+  margin: 0 5px;
+}
+
 .page {
   position: relative;
   flex: none;

@@ -3,14 +3,17 @@
 import {memo, useEffect, useRef} from "react";
 import {scaleByPage} from "../native/logic.ts";
 import {mergeColor, type FullPage} from "../native/types.ts";
-import {calcScale, idToPng, idToThumbnail, shallowEqual} from "../native/utils.ts";
+import {calcScale, shallowEqual} from "../native/utils.ts";
+import {backend} from "./backend.ts";
 import {Image} from "./Image.tsx";
 import type {SetState, StatePair} from "./state.ts";
 import styles from "./PageList.module.css";
 
 type Props = {
   page: FullPage;
-  tmpPath: string;
+  /** its thumbnail, and its image while the thumbnail is not there */
+  src: string;
+  fallbackSrc: string;
   /** Crop frame size. */
   width: number;
   height: number;
@@ -21,7 +24,7 @@ type Props = {
 /** the largest a page is drawn in the list */
 const BOX = 100;
 
-const MiniPageView = ({page, tmpPath, width, height, contrast, set}: Props) => {
+const MiniPageView = ({page, src, fallbackSrc, width, height, contrast, set}: Props) => {
   const scale = calcScale({width: BOX, height: BOX}, {width, height});
   const button = useRef<HTMLButtonElement>(null);
   // the arrow keys move to a page that may be out of sight
@@ -50,8 +53,8 @@ const MiniPageView = ({page, tmpPath, width, height, contrast, set}: Props) => {
             }}
           >
             <Image
-              src={idToThumbnail(tmpPath, page.id)}
-              fallbackSrc={idToPng(tmpPath, page.id)}
+              src={src}
+              fallbackSrc={fallbackSrc}
               lazy
               scale={scaleByPage(page)}
               contrast={contrast}
@@ -77,13 +80,15 @@ const MiniPage = memo(
   ({page: a, ...restA}, {page: b, ...restB}) => shallowEqual(a, b) && shallowEqual(restA, restB),
 );
 
-export const PageList = ({state, set}: StatePair) => (
-  <nav className={styles.list} aria-label="Pages" data-area="pages">
+/** `wide`: the whole width (a phone's), the pages in rows */
+export const PageList = ({state, set, wide}: StatePair & {wide?: boolean}) => (
+  <nav className={styles.list} aria-label="Pages" data-area="pages" data-wide={wide || undefined}>
     {state.fullPages.map((p) => (
       <MiniPage
         key={`${p.id}-${p.idx}`}
         page={p}
-        tmpPath={state.tmpPath}
+        src={backend().thumbUrl(p.id)}
+        fallbackSrc={backend().pageUrl(p.id)}
         width={state.book.width}
         height={state.book.height}
         contrast={mergeColor(p, state.book).contrast}

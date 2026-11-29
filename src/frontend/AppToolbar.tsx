@@ -1,9 +1,21 @@
-// The row at the top: scanning, the current page (duplicated, deleted, scanned again, turned), export, close.
+// The row at the top: scanning (the computer's scanner, or this device's camera), importing, the current page
+// (duplicated, deleted, scanned again, turned), export, and in the Electron app close. On a phone it scrolls.
 import {Button, IconButton} from "../../kit/ui/Button.tsx";
 import type {IconName} from "../../kit/ui/Icon.tsx";
 import {Toolbar, ToolbarSeparator, ToolbarSpacer, ToolbarTitle} from "../../kit/ui/Toolbar.tsx";
 import type {ExportFormat} from "../native/types.ts";
-import {deletePage, exportBook, formatNames, importFiles, scanAgain, scanMany, scanOne} from "./actions.ts";
+import {
+  CAMERA,
+  deletePage,
+  exportBook,
+  formatNames,
+  importFiles,
+  scanAgain,
+  scanMany,
+  scanOne,
+  stopScanning,
+} from "./actions.ts";
+import {backend} from "./backend.ts";
 import type {StatePair} from "./state.ts";
 import styles from "./App.module.css";
 
@@ -31,16 +43,17 @@ const ExportButton = ({state, set, format}: StatePair & {format: ExportFormat}) 
   );
 };
 
-export const AppToolbar = (props: StatePair) => {
-  const {state, set} = props;
+export const AppToolbar = (props: StatePair & {narrow: boolean}) => {
+  const {state, set, narrow} = props;
   const idle = state.kind === "nothing";
   const page = state.cPageFull;
+  const camera = state.device === CAMERA;
   return (
-    <Toolbar className={styles.toolbar}>
-      <ToolbarTitle>KociukScan</ToolbarTitle>
+    <Toolbar className={styles.toolbar} narrow={narrow} scroll={narrow}>
+      {!narrow && <ToolbarTitle>KociukScan</ToolbarTitle>}
       <IconButton
         icon="record"
-        title="Scan a page"
+        title={camera ? "Take a photo of a page" : "Scan a page"}
         pressed={state.kind === "scanning one"}
         disabled={!idle}
         onClick={() => void scanOne(props)}
@@ -50,11 +63,13 @@ export const AppToolbar = (props: StatePair) => {
         title={
           state.kind === "scanning many"
             ? "Stop scanning"
-            : "Scan pages one after another, with a pause between them (Settings) to turn the page"
+            : camera
+              ? "Photograph pages one after another, with a pause between them (Settings) to turn the page"
+              : "Scan pages one after another, with a pause between them (Settings) to turn the page"
         }
         pressed={state.kind === "scanning many"}
         disabled={!idle && state.kind !== "scanning many"}
-        onClick={state.kind === "scanning many" ? () => void set.invoke("scanAbort") : () => void scanMany(props)}
+        onClick={state.kind === "scanning many" ? () => stopScanning(props) : () => void scanMany(props)}
       />
       <IconButton
         icon="download"
@@ -101,8 +116,12 @@ export const AppToolbar = (props: StatePair) => {
       <ToolbarSpacer />
       <ExportButton {...props} format="pdf" />
       <ExportButton {...props} format="djvu" />
-      <ToolbarSeparator />
-      <IconButton icon="close" title="Close KociukScan" onClick={() => void set.invoke("closeApp")} />
+      {backend().kind === "electron" && (
+        <>
+          <ToolbarSeparator />
+          <IconButton icon="close" title="Close KociukScan" onClick={() => void set.invoke("closeApp")} />
+        </>
+      )}
     </Toolbar>
   );
 };

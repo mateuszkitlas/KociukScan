@@ -1,7 +1,9 @@
 # KociukScan
 
-A desktop app for scanning books on a flatbed scanner and turning the scans into a
-clean PDF or DjVu. Built with Electron, React and TypeScript, and the user interface of
+An app for scanning books on a flatbed scanner (or with a phone's camera) and turning the scans into a
+clean PDF or DjVu. It runs two ways, the same app both: as a desktop app (Electron), and in the
+[launcher](https://github.com/mateuszkitlas/app-kit) of app-kit, from the computer's browser and from a phone (an
+app on its home screen), whose camera is then its scanner. Built with Electron, React and TypeScript, and the user interface of
 [app-kit](https://github.com/mateuszkitlas/app-kit) (in `kit/`, a git submodule): its toolbar,
 buttons, icons, selects, dialogs, status bar and look. Scanning goes through
 [scanner-to-buffer](https://github.com/mateuszkitlas/scanner-to-buffer), image
@@ -44,6 +46,23 @@ next start.
   - Windows: WIA
   - macOS: see the scanner-to-buffer README
 
+## In the launcher, and on a phone
+
+The launcher (app-kit's `launcher/`, `node launcher/main.ts add /home/kit/projects/kociukscan` in its checkout) runs
+the app's Vite server (`npm run dev`, `kit/scripts/dev.mjs`) at `/kociukscan/`, behind its one port and tunnel. The
+page is the desktop app's, and the server runs the same work (`src/server/routes.ts` over `src/backend/service.ts`):
+the book is kept on the computer in `data/book/` (the Electron app's stays in `dist/tmp/`), the scanners are the
+computer's, imports are sent to it as they are read from the device's disk and imported there, and an export is
+written there and downloaded. Every page open on the book (the computer's browser, a phone) sees the others'
+changes at once; pages scanned, imported or photographed go into the book on the computer even when no page is open.
+
+On a phone (a narrow touch screen) the window is the toolbar (it scrolls), one of the pages, the page or the
+settings (the tabs at the bottom), and the status bar. Its camera is its scanner (the settings' Device: "This
+device's camera"; the computer's scanners are there too): the circle takes one photo, the triangle one every pause
+seconds while you turn the pages, the arrow imports files from the phone. Each photo goes to the computer as the
+camera took it (its full resolution, its JPEG as it is) and comes back as a page. The camera needs the page on https
+(the tunnel) or on the computer itself (localhost); the crop frame is dragged with a finger.
+
 ## Getting started
 
 ```bash
@@ -53,7 +72,8 @@ npm run build
 npm start
 ```
 
-`npm run build` type-checks and makes three builds with Vite (`vite.config.ts`): the window's page in
+For the launcher's way, by hand: `npm run dev` (the Vite server on the first free port from 3000, at
+`/kociukscan/`). For the Electron app: `npm run build` type-checks and makes three builds with Vite (`vite.config.ts`): the window's page in
 `dist/renderer/`, the main process `dist/main.js`, and `dist/preload.cjs`, the only way the page reaches the
 main process (it has no Node of its own). During development, run `npm run watch` in one terminal and
 `npm start` in another; restart the app to pick up changes. `npm run lint` lints with the kit's ESLint and
@@ -67,7 +87,8 @@ sudo chown root:root node_modules/electron/dist/chrome-sandbox
 sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
 ```
 
-Scanned pages, their thumbnails and the project file (`book.json`) are stored in `dist/tmp/`.
+Scanned pages, their thumbnails and the project file (`book.json`) are stored in `dist/tmp/` (the Electron app) or
+`data/book/` (the launcher's server).
 
 ## Usage
 
@@ -98,10 +119,14 @@ sidebar at the right (drag its edge to make it wider or narrower), and the statu
 ## Project layout
 
 ```
-src/backend   Electron main process: scanning, image processing, PDF and DjVu export; the preload
-src/frontend  React UI (runs in the window), made of the kit's components
+src/backend   the work on the computer (service.ts: scanning, import, export, the book) and the Electron app's main
+              process and preload around it
+src/server    the same service as the launcher's server's API (routes over HTTP, events, uploads, downloads)
+src/frontend  React UI (the Electron window, a browser, a phone), made of the kit's components; backend.ts
+              reaches the computer either way
 src/native    types and helpers shared by both sides
 kit           app-kit (git submodule): the UI components, styles, fonts, TypeScript and ESLint settings
 static        the window's icon and the font PDFKit needs, copied next to the main process
 index.html    the window's page
+public        the web manifest and icons (an app on a phone's home screen)
 ```

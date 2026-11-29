@@ -1,0 +1,145 @@
+// The computer the page works with, and how it reaches it: the Electron app's main process (its preload's bridge,
+// src/backend/preload.ts), or the launcher's server (the API under the app's prefix, src/server/routes.ts). Both
+// run the same service (src/backend/service.ts); this hides which.
+import {download} from "../../kit/client/download.ts";
+import {apiUrl, appHeaders, appName, serverReady, watchServer} from "../../kit/client/server.ts";
+import type {MainEndpoints} from "../backend/endpoints.ts";
+import type {Bridge} from "../backend/preload.ts";
+import type {ExportResult, Page} from "../native/types.ts";
+import {genInvoke, idToPng, idToThumbnail, toError} from "../native/utils.ts";
+
+declare global {
+  interface Window {
+    /** the Electron app's preload; none in a browser */
+    kociukscan?: Bridge;
+  }
+}
+
+type Listener = (...args: unknown[]) => void;
+
+export interface Backend {
+  /** the Electron app's window, or a page of the launcher's server (a browser, a phone) */
+  kind: "electron" | "web";
+  invoke: (channel: string, ...args: unknown[]) => Promise<unknown>;
+  /** `listener` hears each of the service's broadcasts on `channel`; the function returned stops it */
+  on: (channel: string, listener: Listener) => () => void;
+  /** called when the server is reached again after it was not (a phone's page in the background): ask what it missed */
+  onReconnect: (listener: () => void) => () => void;
+  /** a page's image, and its thumbnail */
+  pageUrl: (id: number) => string;
+  thumbUrl: (id: number) => string;
+  /** files picked, dropped or photographed, their pages imported (each told as it comes); the pages that came */
+  importFiles: (files: File[]) => Promise<Page[]>;
+  /** a book written, given to the user: the Electron app has opened it, a page downloads it */
+  exported: (result: ExportResult) => void;
+}
+
+/** a path on this computer as an address the page can load */
+const fileUrl = (path: string) => `file://${path.split("/").map(encodeURIComponent).join("/")}`;
+
+const electronBackend = (bridge: Bridge, tmpPath: string): Backend => ({
+  kind: "electron",
+  invoke: bridge.invoke,
+  on: bridge.on,
+  onReconnect: () => () => undefined,
+  pageUrl: (id) => fileUrl(idToPng(tmpPath, id)),
+  thumbUrl: (id) => fileUrl(idToThumbnail(tmpPath, id)),
+  importFiles: async (files) => {
+    const paths = files.map((file) => bridge.pathOf(file)).filter(Boolean);
+    return paths.length ? ((await bridge.invoke("importFiles", paths)) as Page[]) : [];
+  },
+  exported: () => undefined,
+});
+
+/** a JSON answer's value, or its error as one */
+const valueOf = async (response: Response) => {
+  const body = (await response.json().catch(() => ({}))) as {value?: unknown; error?: string};
+  if (!response.ok) throw new Error(body.error ?? `${response.status} ${response.statusText}`);
+  return body.value;
+};
+
+const webBackend = (): Backend => {
+  const listeners = new Map<string, Set<Listener>>();
+  const reconnects = new Set<() => void>();
+  // one stream for every broadcast; the browser opens it again by itself when it drops
+  const events = new EventSource(`${apiUrl("/api/events")}?x-app=${encodeURIComponent(appName())}`);
+  let lost = false;
+  events.onerror = () => void (lost = true);
+  events.onopen = () => {
+    if (!lost) return;
+    lost = false;
+    reconnects.forEach((listener) => listener());
+  };
+  events.onmessage = (event: MessageEvent<string>) => {
+    const {channel, args} = JSON.parse(event.data) as {channel: string; args: unknown[]};
+    listeners.get(channel)?.forEach((listener) => listener(...args));
+  };
+  const post = async (path: string, init: RequestInit) => {
+    await serverReady();
+    return valueOf(await fetch(apiUrl(path), {method: "POST", ...init}));
+  };
+  return {
+    kind: "web",
+    invoke: (channel, ...args) =>
+      post(`/api/call/${channel}`, {
+        headers: {...appHeaders(), "Content-Type": "application/json"},
+        body: JSON.stringify(args),
+      }),
+    on: (channel, listener) => {
+      const set = listeners.get(channel) ?? new Set();
+      listeners.set(channel, set.add(listener));
+      return () => void set.delete(listener);
+    },
+    onReconnect: (listener) => {
+      reconnects.add(listener);
+      return () => void reconnects.delete(listener);
+    },
+    pageUrl: (id) => apiUrl(`/api/pages/${id}.png`),
+    thumbUrl: (id) => apiUrl(`/api/pages/${id}.thumb.jpg`),
+    importFiles: async (files) => {
+      const pages: Page[] = [];
+      // one after another: the pages come in the files' order. The browser sends each from its disk as it goes.
+      for (const file of files) {
+        const path = `/api/import?name=${encodeURIComponent(file.name)}`;
+        pages.push(...((await post(path, {headers: appHeaders(), body: file})) as Page[]));
+      }
+      return pages;
+    },
+    exported: ({file}) => download(apiUrl(`/api/exports/${encodeURIComponent(file)}`), file),
+  };
+};
+
+let current: Backend | undefined;
+
+/** the backend this page works with (once `connect` has found it) */
+export const backend = () => {
+  if (!current) throw new Error("Not connected yet");
+  return current;
+};
+
+/** finds the backend, and the book as it is there */
+export const connect = async () => {
+  const bridge = window.kociukscan;
+  if (bridge) {
+    const props = (await bridge.invoke("init")) as InitProps;
+    current = electronBackend(bridge, props.tmpPath);
+    return props;
+  }
+  watchServer(); // the server checked to be this app's (kit/client/server.ts) before any call
+  current = webBackend();
+  return (await current.invoke("init")) as InitProps;
+};
+
+/** the endpoints, typed; what goes wrong is also told to `onError` */
+export const invoke = (onError: (message: string) => void) =>
+  genInvoke<MainEndpoints>((...args) =>
+    backend()
+      .invoke(...args)
+      .catch((e) => {
+        // Electron prefixes errors thrown in the main process with where they came from.
+        onError(toError(e).message.replace(/^Error invoking remote method '[^']*': (Error: )?/, ""));
+        throw e;
+      }),
+  );
+
+export type InitProps = Awaited<ReturnType<MainEndpoints["init"]>>;
