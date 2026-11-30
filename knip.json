@@ -1,0 +1,22 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["vite.config.ts!", "src/backend/index.ts!", "src/backend/preload.ts!"],
+  "vite": {
+    "config": []
+  },
+  "ignoreExportsUsedInFile": true,
+  "ignoreBinaries": ["electron"],
+  "ignoreIssues": {
+    "kit/**": [
+      "files",
+      "binaries",
+      "exports",
+      "types",
+      "nsExports",
+      "nsTypes",
+      "duplicates",
+      "enumMembers",
+      "namespaceMembers"
+    ]
+  }
+}
