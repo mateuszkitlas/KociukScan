@@ -22,6 +22,7 @@
     "sharp": "^0.35.5"
   },
   "scripts": {
+    "suggestions": "node kit/server/suggestions.ts",
     "dev": "node kit/scripts/dev.mjs",
     "build": "tsc --noEmit && vite build && vite build --mode main && vite build --mode preload",
     "start": "electron dist/main.js",

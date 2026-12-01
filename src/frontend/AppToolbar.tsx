@@ -28,6 +28,7 @@ import {Keys} from "./Keys.tsx";
 import {view} from "./view.ts";
 import type {StatePair} from "./state.ts";
 import styles from "./App.module.css";
+import {suggestionItem} from "../../kit/ui/suggestions.ts";
 
 const turns: {deg: number; icon: IconName; badge: string; title: string}[] = [
   {deg: -0.5, icon: "turnLeft", badge: ".5", title: "Turn left by 0.5°"},
@@ -64,7 +65,7 @@ const AppMenu = ({onKeys}: {onKeys: () => void}) => {
         fullscreenItem(),
         ...(isPhone() ? [] : [{label: "Keyboard shortcuts…", keep: false, action: onKeys}]),
         // in the launcher only: the desktop app has no server
-        ...(backend().kind === "web" ? [trafficItem()] : []),
+        ...(backend().kind === "web" ? [trafficItem(), suggestionItem()] : []),
       ]}
     />
   );

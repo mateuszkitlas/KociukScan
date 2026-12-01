@@ -10,9 +10,10 @@
 import {isAbsolute, join} from "node:path";
 import {defineConfig, type Plugin, type UserConfig} from "vite";
 import react from "@vitejs/plugin-react";
-import {apiPlugin, errorsRoute, versionRoute} from "./kit/server/api.ts";
+import {apiPlugin, errorsRoute, suggestionsRoute, versionRoute} from "./kit/server/api.ts";
 import {appPlugin} from "./kit/server/app.ts";
 import {kociukscanRoutes} from "./src/server/routes.ts";
+import {usersOf} from "./kit/server/users.ts";
 
 /** packages and Node's modules stay imports: the main process loads them from node_modules */
 const external = (id: string) => !id.startsWith(".") && !isAbsolute(id) && !id.startsWith("\0");
@@ -52,6 +53,9 @@ export default defineConfig(({command, mode}) => {
         apiPlugin("kociukscan-api", () => [
           ...kociukscanRoutes(data, join(process.cwd(), "static", "blank.ttf")),
           errorsRoute(data),
+          suggestionsRoute(data),
+          // who it is (the users of every app of the kit), for what only an admin sees
+          ...usersOf({settingsDir: join(data, "users")}).routes,
           versionRoute(),
         ]),
       ],
