@@ -18,6 +18,7 @@ import type {Route} from "../../kit/server/api.ts";
 import {answer, readJsonBody} from "../../kit/server/http.ts";
 import {createService, type Service} from "../backend/service.ts";
 import type {ExportFormat} from "../native/types.ts";
+import {Transform} from "node:stream";
 
 /** the endpoints a page may call over HTTP (not importFiles with paths: a page names no files on this computer) */
 const callable = [
@@ -34,6 +35,28 @@ const callable = [
 
 const HEARTBEAT_MS = 25_000;
 const BODY_LIMIT = 20 * 1024 * 1024;
+/** the largest file sent to be imported (a book's scans as a PDF are the biggest) */
+const IMPORT_LIMIT = 2 * 1024 * 1024 * 1024;
+
+/** a book whose pages each have a whole number as their id */
+const pagesNumbered = (book: unknown): boolean => {
+  const pages = (book as {pages?: unknown} | null)?.pages;
+  return (
+    Array.isArray(pages) &&
+    pages.every((page) => Number.isSafeInteger((page as {id?: unknown} | null)?.id) && (page as {id: number}).id >= 0)
+  );
+};
+
+/** passes the bytes on, failing past `limit` (a body that would fill the disk) */
+const capped = (limit: number) => {
+  let size = 0;
+  return new Transform({
+    transform(chunk: Buffer, _encoding, done) {
+      size += chunk.length;
+      done(size > limit ? new Error("too big") : null, chunk);
+    },
+  });
+};
 
 /** what an image is, from its first bytes (a page keeps a JPEG or a PNG as it came, under ".png") */
 const imageType = (head: Buffer) =>
@@ -99,6 +122,10 @@ export const kociukscanRoutes = (data: string, fontPath: string): Route[] => {
     if (request.method !== "POST") return answer(response, 405, {error: "POST"});
     if (!(callable as readonly string[]).includes(name)) return answer(response, 404, {error: `no ${name} here`});
     const args = await readJsonBody(request, BODY_LIMIT);
+    // a book's pages are named by numbers, which become files' names (src/native/utils.ts idToPng): nothing else
+    if (name === "setBook" && !pagesNumbered(Array.isArray(args) ? args[0] : null)) {
+      return answer(response, 400, {error: "a book's pages, each with a whole number as its id"});
+    }
     const endpoint = (await service)[name as (typeof callable)[number]] as (...args: unknown[]) => unknown;
     const value = await endpoint(...(Array.isArray(args) ? args : []));
     if (name === "exportBook" && value) {
@@ -138,7 +165,12 @@ export const kociukscanRoutes = (data: string, fontPath: string): Route[] => {
     await fs.mkdir(uploads, {recursive: true});
     const path = join(uploads, `${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`);
     try {
-      await pipeline(request, createWriteStream(path));
+      try {
+        await pipeline(request, capped(IMPORT_LIMIT), createWriteStream(path));
+      } catch (error) {
+        if ((error as Error).message === "too big") return answer(response, 413, {error: "too big"});
+        throw error;
+      }
       return answer(response, 200, {value: await (await service).importFiles([path])});
     } finally {
       await fs.rm(path, {force: true});
