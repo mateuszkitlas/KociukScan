@@ -36,7 +36,7 @@ next start.
 
 ## Requirements
 
-- Node.js and npm (tested with Node 25); the build uses Vite and runs on Electron 45
+- Node.js and pnpm (tested with Node 25, pnpm 12); the build uses Vite and runs on Electron 45
 - For DjVu export and import, DjVuLibre (`c44`, `cjb2`, `djvm`, `ddjvu`, `djvused`): `sudo apt install
   djvulibre-bin` on Debian/Ubuntu, `brew install djvulibre` on macOS, or the DjVuLibre installer on Windows
 - For PDF import, Poppler (`pdfinfo`, `pdfimages`, `pdftoppm`): `sudo apt install poppler-utils`, `brew install
@@ -49,7 +49,7 @@ next start.
 ## In the launcher, and on a phone
 
 The launcher (app-kit's `launcher/`, `node launcher/main.ts add /home/kit/projects/kociukscan` in its checkout) runs
-the app's Vite server (`npm run dev`, `kit/scripts/dev.mjs`) at `/kociukscan/`, behind its one port and tunnel. The
+the app's Vite server (`pnpm dev`, `kit/scripts/dev.mjs`) at `/kociukscan/`, behind its one port and tunnel. The
 page is the desktop app's, and the server runs the same work (`src/server/routes.ts` over `src/backend/service.ts`):
 the book is kept on the computer in `data/book/` (the Electron app's stays in `dist/tmp/`), the scanners are the
 computer's, imports are sent to it as they are read from the device's disk and imported there, and an export is
@@ -70,17 +70,17 @@ app is set (its JPEG as it is). The crop frame is dragged with a finger.
 
 ```bash
 git submodule update --init   # the kit, in kit/
-npm ci
-npm run build
-npm start
+pnpm install
+pnpm build
+pnpm start
 ```
 
-For the launcher's way, by hand: `npm run dev` (the Vite server on the first free port from 3000, at
-`/kociukscan/`). For the Electron app: `npm run build` type-checks and makes three builds with Vite (`vite.config.ts`): the window's page in
+For the launcher's way, by hand: `pnpm dev` (the Vite server on the first free port from 3000, at
+`/kociukscan/`). For the Electron app: `pnpm build` type-checks and makes three builds with Vite (`vite.config.ts`): the window's page in
 `dist/renderer/`, the main process `dist/main.js`, and `dist/preload.cjs`, the only way the page reaches the
-main process (it has no Node of its own). During development, run `npm run watch` in one terminal and
-`npm start` in another; restart the app to pick up changes. `npm run lint` lints with the kit's ESLint and
-Prettier settings, `npm run typecheck` checks the types.
+main process (it has no Node of its own). During development, run `pnpm watch` in one terminal and
+`pnpm start` in another; restart the app to pick up changes. `pnpm lint` lints with the kit's ESLint and
+Prettier settings, `pnpm typecheck` checks the types.
 
 If Electron stops at once with "The SUID sandbox helper binary was found, but is not configured correctly",
 give its sandbox helper to root once:

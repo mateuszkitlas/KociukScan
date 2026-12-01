@@ -39,7 +39,7 @@ const BODY_LIMIT = 20 * 1024 * 1024;
 const IMPORT_LIMIT = 2 * 1024 * 1024 * 1024;
 
 /** a book whose pages each have a whole number as their id */
-const pagesNumbered = (book: unknown): boolean => {
+export const pagesNumbered = (book: unknown): boolean => {
   const pages = (book as {pages?: unknown} | null)?.pages;
   return (
     Array.isArray(pages) &&
@@ -48,7 +48,7 @@ const pagesNumbered = (book: unknown): boolean => {
 };
 
 /** passes the bytes on, failing past `limit` (a body that would fill the disk) */
-const capped = (limit: number) => {
+export const capped = (limit: number) => {
   let size = 0;
   return new Transform({
     transform(chunk: Buffer, _encoding, done) {
@@ -59,7 +59,7 @@ const capped = (limit: number) => {
 };
 
 /** what an image is, from its first bytes (a page keeps a JPEG or a PNG as it came, under ".png") */
-const imageType = (head: Buffer) =>
+export const imageType = (head: Buffer) =>
   head[0] === 0xff && head[1] === 0xd8
     ? "image/jpeg"
     : head.subarray(0, 4).toString("latin1") === "\x89PNG"

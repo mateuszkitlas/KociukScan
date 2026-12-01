@@ -10,6 +10,7 @@
     "url": "git+https://github.com/mateuszkitlas/kociukscan.git"
   },
   "type": "module",
+  "packageManager": "pnpm@12.23.0",
   "appKit": {
     "prefix": "/kociukscan/"
   },
@@ -29,7 +30,15 @@
     "watch": "vite build --mode main --watch & vite build --mode preload --watch & vite build --watch",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "knip": "NODE_OPTIONS=--no-experimental-webstorage knip --no-progress --no-config-hints"
+    "knip": "NODE_OPTIONS=--no-experimental-webstorage knip --no-progress --no-config-hints",
+    "test": "pnpm test:unit",
+    "test:unit": "node --no-experimental-webstorage --test --test-reporter=dot \"tests/unit/**/*.test.ts\"",
+    "smoke": "node kit/scripts/smoke.mjs",
+    "inspect": "node kit/scripts/inspect.mjs",
+    "errors": "node kit/server/errors.ts",
+    "usage": "node kit/server/usage.ts",
+    "merge": "node kit/scripts/merge.mjs",
+    "rebase": "node kit/scripts/rebase.mjs"
   },
   "devDependencies": {
     "@eslint/css": "^2.0.1",
@@ -47,6 +56,7 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.14.0",
     "knip": "^6.49.0",
+    "playwright-core": "1.65.0",
     "prettier": "^3.10.1",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0",
