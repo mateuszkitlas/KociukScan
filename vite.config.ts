@@ -36,7 +36,7 @@ const electronCsp = (): Plugin => ({
   transformIndexHtml: (html) =>
     html.replace(
       "<head>",
-      `<head>\n    <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' file: data:; style-src 'self' file: 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' file: data: https://fonts.gstatic.com" />`,
+      `<head>\n    <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' file: data:; style-src 'self' file: 'unsafe-inline'; font-src 'self' file: data:" />`,
     ),
 });
 

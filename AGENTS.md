@@ -1,0 +1,35 @@
+## What this is
+
+KociukScan: books scanned on a flatbed scanner or with a phone's camera, made into a PDF or DjVu. Two ways, one page
+(`src/frontend/`) over one service (`src/backend/service.ts`): an Electron app, and the Vite server in app-kit's
+launcher under `/kociukscan/` (`src/server/routes.ts`), whose book is in `data/book/`. `kit/` is app-kit, a git
+submodule with its own AGENTS.md. README.md is the user's: what it does, how to install it. The repository is public:
+nothing of anyone's scans or data in it.
+
+## Finding things
+
+`CODEMAP.md` lists every source file with its first comment's first sentence and its exports (`node
+kit/scripts/codemap.mjs`, run it before committing: no pre-commit here); the kit's is `kit/CODEMAP.md`. Search them for
+a word (`grep -i <word> CODEMAP.md kit/CODEMAP.md`) rather than reading them whole. README's "Project layout" says
+what each folder holds. Whether code is used: `pnpm knip`.
+
+## Branches and worktrees
+
+The app in use runs from **main** in the launcher's checkout: nothing is written there by hand. Work in a worktree
+(`git worktree add .claude/worktrees/<name> -b feature/<name> origin/main`, then `git submodule update --init` and
+`pnpm install`), landed with `pnpm rebase` and `pnpm merge` when the user says so.
+
+## Commands
+
+- `pnpm dev` — the Vite server (a free port, `/kociukscan/`), its book in the worktree's own `data/`
+- checks: `pnpm typecheck`, `pnpm lint` (no warnings), `pnpm test` (the routes on a real HTTP server), `pnpm smoke`,
+  `pnpm knip`
+- `pnpm build`, `pnpm start` — the Electron app (three Vite builds: vite.config.ts)
+- `pnpm errors`, `pnpm inspect check|shot` — the app's errors from every device; the running page in Chromium
+
+## Conventions
+
+- Both ways are kept working: what the page needs of the computer is an endpoint of the service, reached over Electron's
+  bridge or HTTP (`src/frontend/backend.ts`); a page over HTTP names no files on the computer
+- The kit's buttons, fields and dialogs, never the browser's own, unstyled; desktop and phone both
+- A commit's first line says what changed in at most 72 characters, the rest in its body
