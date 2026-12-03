@@ -23,6 +23,7 @@
     "sharp": "^0.35.5"
   },
   "scripts": {
+    "prepare": "node kit/scripts/codemap.mjs",
     "suggestions": "node kit/server/suggestions.ts",
     "dev": "node kit/scripts/dev.mjs",
     "build": "tsc --noEmit && vite build && vite build --mode main && vite build --mode preload",

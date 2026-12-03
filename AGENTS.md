@@ -8,9 +8,10 @@ nothing of anyone's scans or data in it.
 
 ## Finding things
 
-`CODEMAP.md` lists every source file with its first comment's first sentence and its exports (`node
-kit/scripts/codemap.mjs`, run it before committing: no pre-commit here); the kit's is `kit/CODEMAP.md`. Search them for
-a word (`grep -i <word> CODEMAP.md kit/CODEMAP.md`) rather than reading them whole. README's "Project layout" says
+`CODEMAP.md` lists every source file with its first comment's first sentence and its exports; the kit's is
+`kit/CODEMAP.md`. Search them for a word (`grep -i <word> CODEMAP.md kit/CODEMAP.md`) rather than reading them whole.
+Neither is in git: each checkout makes its own (`node kit/scripts/codemap.mjs`, 0.1 s, both maps; `pnpm install`,
+`pnpm rebase` and `pnpm merge` make them again): missing, or after changes of your own, run it. README's "Project layout" says
 what each folder holds. Whether code is used: `pnpm knip`.
 
 ## Branches and worktrees
