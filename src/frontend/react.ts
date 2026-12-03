@@ -1,3 +1,4 @@
+// `usePartialState`: React's state set a part at a time, with what is derived from it (the page's state: state.ts).
 import {useCallback, useMemo, useState} from "react";
 import type {URecord} from "../native/utils.ts";
 

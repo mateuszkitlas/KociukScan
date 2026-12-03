@@ -1,3 +1,5 @@
+// Files written safely: whole or not at all (`writeFileAtomic`), and a JSON file saved in the background, one write
+// at a time and only the newest value (`jsonFile`: the book).
 import {promises as fs} from "fs";
 import {jsonSafeParse} from "../native/utils.ts";
 

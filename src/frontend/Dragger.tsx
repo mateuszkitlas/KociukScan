@@ -1,3 +1,5 @@
+// A part of the crop frame dragged with a mouse or a finger (`Dragger`): moved as it goes, where it ended told on
+// release; ResizableDragger.tsx puts the frame's middle and its four edges together.
 import {Icon, type IconName} from "../../kit/ui/Icon.tsx";
 
 /** A part of the crop frame, dragged (a mouse or a finger) within the page's place (the element it is positioned in). */

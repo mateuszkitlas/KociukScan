@@ -1,3 +1,5 @@
+// Pages worked on a few at a time (`parallelPages`: sharp's threads, a core left over) and taken in their order
+// (`inOrder`): the export's and the import's.
 import {cpus} from "node:os";
 
 // sharp works on libuv's 4 threads; a page may also run a program of its own (c44, pdftoppm, ddjvu).

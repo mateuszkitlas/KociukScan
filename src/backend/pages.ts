@@ -1,3 +1,6 @@
+// A page's image on the disk: saved as it came, with a thumbnail for the page list (`savePage`; an id from the time,
+// `newPageId`), thumbnails made for pages from before them (`createMissingThumbnails`), and rendered for the export:
+// turned, cropped, its contrast changed (`renderPage`).
 import {promises as fs} from "node:fs";
 import {basename} from "node:path";
 import sharp from "sharp";

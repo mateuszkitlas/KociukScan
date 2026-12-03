@@ -1,3 +1,6 @@
+// The app's state, the page's and the service's alike (`State`: the book, the page shown, the scanner, the last
+// export, and what goes on: scanning, importing, exporting), and each page's settings as it has them or inherits them
+// from the page two before, on the same side of the book (`fullPages`).
 import {defaultPageProps, type Book, type ExportFormat, type ExportResult, type FullPage, type Page} from "./types.ts";
 
 export type State = StateCommon & StateUnion;

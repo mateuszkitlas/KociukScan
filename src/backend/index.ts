@@ -1,3 +1,5 @@
+// The Electron app's main process: one frameless window with the page (dist/renderer/), the service's endpoints over
+// Electron's bridge (endpoints.ts), and the launcher and links opened in the browser instead of in the window.
 import {readFileSync} from "node:fs";
 import {homedir} from "node:os";
 import {join} from "node:path";

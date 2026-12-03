@@ -1,3 +1,6 @@
+// The book as it is kept (book.json: in data/book/ in the launcher, dist/tmp/ in the Electron app): its pages (each
+// its image's size, resolution and own settings), the crop frame's size, the resolution, the contrast, the delay of
+// Scan many and DjVu's encoding; a page with what it inherits (`FullPage`), the export's formats and what it wrote.
 export interface Book {
   pages: Page[];
   /** seconds between two scans of "Scan many" */

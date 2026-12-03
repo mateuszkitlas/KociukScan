@@ -1,3 +1,6 @@
+// The page's state and what changes it (`useKociukState`): the book and its pages, the page shown (turned, moved,
+// cropped, duplicated, deleted), the colour, the scanner; what goes on (scanning, importing, exporting). The book is
+// sent to the service as it changes (endpoints.ts).
 import type {Book, Color, Page, PageProps} from "../native/types.ts";
 import {fullPages as toFullPages, type State, type StateCommon, type StateUnion} from "../native/state.ts";
 import {usePartialState} from "./react.ts";

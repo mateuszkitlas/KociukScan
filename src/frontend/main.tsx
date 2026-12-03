@@ -1,3 +1,6 @@
+// The page's start: connected to the service (backend.ts: Electron's bridge, or HTTP in the launcher, where the kit's
+// error reporting, dev reload and traffic count come too), drawn as the device has it (the layout), then the app
+// (App.tsx); a file dropped outside the drop zones never replaces the page.
 import {StrictMode} from "react";
 import {createRoot} from "react-dom/client";
 import {installDevReload} from "../../kit/client/devReload.ts";

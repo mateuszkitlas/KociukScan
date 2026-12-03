@@ -1,3 +1,5 @@
+// A page's image as the page shows it (`Image`): turned, scaled and its contrast changed by CSS, placed so its crop
+// frame falls where it should; another address tried when it does not load (a thumbnail not made yet).
 import {getPixelsByAngle} from "../native/logic.ts";
 
 export const Image = (props: {

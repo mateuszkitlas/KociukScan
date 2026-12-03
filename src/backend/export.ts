@@ -1,3 +1,6 @@
+// The book written as a PDF (pdfkit: each page a PNG at its own size in points) or a DjVu (each page by c44, or by
+// cjb2 in black and white as the book's `djvu` says, then joined by djvm), its pages turned, cropped and their
+// contrast changed a few at a time (pages.ts `renderPage`, work.ts), how far told, stopped when asked.
 import {createWriteStream, promises as fs} from "node:fs";
 import {tmpdir} from "node:os";
 import {basename, join} from "node:path";

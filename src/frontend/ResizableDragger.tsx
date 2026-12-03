@@ -1,3 +1,5 @@
+// The crop frame on the page (`ResizableDragger`): its middle moves it, its four edges (when resizing is allowed)
+// change its size, each within the page's bounds.
 import {Dragger} from "./Dragger.tsx";
 
 export const ResizableDragger = (props: {

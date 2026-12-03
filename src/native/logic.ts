@@ -1,3 +1,6 @@
+// The export's arithmetic, the page's and the service's alike: the scale a page is shown at (850 px wide), each page
+// as the exporter renders it (`processPages`: its crop in its own pixels, its resolution, turn and contrast) and the
+// box a turned page takes (`getPixelsByAngle`).
 import {mergeColor, type Book} from "./types.ts";
 import {fullPages} from "./state.ts";
 

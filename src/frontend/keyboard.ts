@@ -1,3 +1,6 @@
+// The keyboard shortcuts the README lists (`useKeyboardShortcuts`): Up and Down go to another page, Left and Right
+// turn it, with Shift they move its crop frame (Ctrl: 5 at a time), D duplicates the page, Delete deletes it; none
+// while a field or a dialog has the keys.
 import {useEffect} from "react";
 import {useLatest} from "../../kit/ui/useLatest.ts";
 import {deletePage, run} from "./actions.ts";
