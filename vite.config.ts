@@ -11,7 +11,7 @@ import {isAbsolute, join} from "node:path";
 import {defineConfig, type Plugin, type UserConfig} from "vite";
 import react from "@vitejs/plugin-react";
 import {apiPlugin, errorsRoute, suggestionsRoute, versionRoute} from "./kit/server/api.ts";
-import {appPlugin} from "./kit/server/app.ts";
+import {appPlugin, globEscaped} from "./kit/server/app.ts";
 import {kociukscanRoutes} from "./src/server/routes.ts";
 import {usersOf} from "./kit/server/users.ts";
 
@@ -50,16 +50,27 @@ export default defineConfig(({command, mode}) => {
       plugins: [
         react(),
         appPlugin(), // under its prefix: Vite's base
-        apiPlugin("kociukscan-api", () => [
-          ...kociukscanRoutes(data, join(process.cwd(), "static", "blank.ttf")),
-          errorsRoute(data),
-          suggestionsRoute(data),
-          // who it is (the users of every app of the kit), for what only an admin sees
-          ...usersOf({settingsDir: join(data, "users")}).routes,
-          versionRoute(),
-        ]),
+        apiPlugin("kociukscan-api", () => {
+          // who it is (the users of every app of the kit): only an admin uses the book and the scanners (anyone
+          // else signed in through the tunnel would read every page, empty the book, take a picture with any scanner:
+          // SANE lists the computer's cameras among them)
+          const users = usersOf({settingsDir: join(data, "users")});
+          return [
+            users.adminsOnly,
+            ...kociukscanRoutes(data, join(process.cwd(), "static", "blank.ttf")),
+            errorsRoute(data),
+            suggestionsRoute(data),
+            ...users.routes,
+            versionRoute(),
+          ];
+        }),
       ],
-      server: {watch: {ignored: ["**/.dev/**", "**/data/**", "**/dist/**"]}},
+      server: {
+        watch: {ignored: ["**/.dev/**", "**/data/**", "**/dist/**"]},
+        // never given, by any path: the Electron app's book (dist/tmp: its scans) and builds, a book exported here
+        // (Book.pdf, gitignored); the kit's own list (appPlugin) is kept beside these
+        fs: {deny: [`${globEscaped(process.cwd())}/dist/**`, `${globEscaped(process.cwd())}/*.{pdf,djvu}`]},
+      },
     };
   }
   return {

@@ -2,7 +2,9 @@
 
 KociukScan: books scanned on a flatbed scanner or with a phone's camera, made into a PDF or DjVu. Two ways, one page
 (`src/frontend/`) over one service (`src/backend/service.ts`): an Electron app, and the Vite server in app-kit's
-launcher under `/kociukscan/` (`src/server/routes.ts`), whose book is in `data/book/`. `kit/` is app-kit, a git
+launcher under `/kociukscan/` (`src/server/routes.ts`), whose book is in `data/book/`, for the kit's admins only
+(vite.config.ts: the kit's `adminsOnly`, anyone else through the tunnel refused; the Electron app's dist/ and a book
+exported into the root are never served). `kit/` is app-kit, a git
 submodule with its own AGENTS.md. README.md is the user's: what it does, how to install it. The repository is public:
 nothing of anyone's scans or data in it.
 
