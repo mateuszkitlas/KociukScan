@@ -29,7 +29,7 @@
     "build": "tsc --noEmit && vite build && vite build --mode main && vite build --mode preload",
     "start": "electron dist/main.js",
     "watch": "vite build --mode main --watch & vite build --mode preload --watch & vite build --watch",
-    "lint": "node kit/scripts/low.mjs eslint",
+    "lint": "node kit/scripts/low.mjs eslint --cache --cache-strategy content --cache-location node_modules/.cache/eslint/",
     "typecheck": "node kit/scripts/low.mjs tsc --noEmit",
     "knip": "NODE_OPTIONS=--no-experimental-webstorage node kit/scripts/low.mjs knip --no-progress --no-config-hints",
     "test": "pnpm test:unit",
