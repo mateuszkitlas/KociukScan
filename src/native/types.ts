@@ -1,6 +1,9 @@
 // The book as it is kept (book.json: in data/book/ in the launcher, dist/tmp/ in the Electron app): its pages (each
-// its image's size, resolution and own settings), the crop frame's size, the resolution, the contrast, the delay of
-// Scan many and DjVu's encoding; a page with what it inherits (`FullPage`), the export's formats and what it wrote.
+// its image's size, resolution, perspective and own settings), the crop frame's size, the resolution, the contrast,
+// the delay of Scan many and DjVu's encoding; a page with what it inherits (`FullPage`), the export's formats and
+// what it wrote.
+import type {Quad} from "../../kit/ui/perspective.ts";
+
 export interface Book {
   pages: Page[];
   /** seconds between two scans of "Scan many" */
@@ -36,7 +39,27 @@ export interface Page {
   original: {width: number; height: number};
   /** its resolution: scanned at, or as its file had it (none: the book's) */
   dpi?: number;
+  /** straightened: a page photographed at an angle made a rectangle (none: its image as it came). Its own, never
+   * inherited (each photo has its own angle) */
+  perspective?: Perspective;
 }
+
+/**
+ * a page's image straightened (the kit's Perspective: ui/perspective.ts): the quadrilateral of the page in it (0 to
+ * 1 of the image as it is shown, turned as its EXIF says; clockwise from the top left) made the rectangle of
+ * `width` × `height` px. The page's turn, crop and contrast are then the rectangle's
+ */
+export interface Perspective {
+  quad: Quad;
+  width: number;
+  height: number;
+}
+
+/** the size of a page's image as it is worked on: straightened, else as it came */
+export const imageSize = (page: Pick<Page, "original" | "perspective">) => {
+  const {width, height} = page.perspective ?? page.original;
+  return {width, height};
+};
 
 export interface PageProps {
   x: number;

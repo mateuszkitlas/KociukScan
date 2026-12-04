@@ -99,15 +99,17 @@ const PHONE_TABS: TabItem<PhoneTab>[] = [
   {key: "settings", label: "Settings", icon: "inspector"},
 ];
 
-/** a phone's: one of the pages, the page, the settings, as its tabs at the bottom choose (a page chosen: shown) */
+/** a phone's: one of the pages, the page, the settings, as its tabs at the bottom choose (a page chosen, or its
+ * perspective to mark: shown) */
 const PhoneBody = (statePair: StatePair) => {
   const [tab, setTab] = useState<PhoneTab>("pages");
-  // a page chosen (in the list, or by another way): the page shown
+  // a page chosen (in the list, or by another way), or its perspective to be marked: the page shown
   const chosen = statePair.state.cPageIdx;
-  const [seen, setSeen] = useState(chosen);
-  if (chosen !== seen) {
-    setSeen(chosen);
-    if (chosen !== undefined) setTab("page");
+  const marking = !!statePair.state.perspective;
+  const [seen, setSeen] = useState({chosen, marking});
+  if (chosen !== seen.chosen || marking !== seen.marking) {
+    setSeen({chosen, marking});
+    if ((chosen !== undefined && chosen !== seen.chosen) || (marking && !seen.marking)) setTab("page");
   }
   return (
     <>

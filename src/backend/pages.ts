@@ -1,9 +1,11 @@
 // A page's image on the disk: saved as it came, with a thumbnail for the page list (`savePage`; an id from the time,
 // `newPageId`), thumbnails made for pages from before them (`createMissingThumbnails`), and rendered for the export:
-// turned, cropped, its contrast changed (`renderPage`).
+// straightened, turned, cropped, its contrast changed (`renderPage`).
 import {promises as fs} from "node:fs";
 import {basename} from "node:path";
-import sharp from "sharp";
+import sharp, {type Sharp} from "sharp";
+import {warpMatrix, warpRows} from "../../kit/ui/perspective.ts";
+import {quadPixels} from "../../kit/ui/photoEdit.ts";
 import type {ProcessPage} from "../native/logic.ts";
 import type {Page} from "../native/types.ts";
 import {idToPng, idToThumbnail} from "../native/utils.ts";
@@ -56,10 +58,31 @@ export const createMissingThumbnails = async (tmpPath: string, pages: Page[]) =>
   }
 };
 
-/** Rotates, crops and adjusts the contrast of a page for export. */
-export const renderPage = (tmpPath: string, page: ProcessPage) =>
-  sharp(idToPng(tmpPath, page.id))
-    .autoOrient()
+/**
+ * a page's image as it is worked on: as it came (turned as its EXIF says), or straightened, its quadrilateral drawn
+ * into the rectangle (the kit's ui/perspective.ts, as its photo editor does: each pixel from between the four round
+ * where it comes from); grey stays one channel
+ */
+const pageImage = async (tmpPath: string, page: Pick<ProcessPage, "id" | "perspective">): Promise<Sharp> => {
+  const file = idToPng(tmpPath, page.id);
+  if (!page.perspective) return sharp(file).autoOrient();
+  const {quad, width, height} = page.perspective;
+  const grey = ((await sharp(file).metadata()).channels ?? 3) <= 2;
+  const {data, info} = await sharp(file).autoOrient().ensureAlpha().raw().toBuffer({resolveWithObject: true});
+  const h = warpMatrix(quadPixels(quad, info.width, info.height), width, height);
+  if (!h) throw new Error(`Page ${page.id} cannot be straightened: three of its corners are on a line`);
+  const source = {data: new Uint8ClampedArray(data.buffer, data.byteOffset, data.length), ...info};
+  const out = {data: new Uint8ClampedArray(width * height * 4), width, height};
+  warpRows(source, out, h, 0, height);
+  if (!grey) return sharp(out.data, {raw: {width, height, channels: 4}});
+  const one = new Uint8ClampedArray(width * height);
+  for (let i = 0; i < one.length; i++) one[i] = out.data[i * 4];
+  return sharp(one, {raw: {width, height, channels: 1}});
+};
+
+/** Straightens, rotates, crops and adjusts the contrast of a page for export. */
+export const renderPage = async (tmpPath: string, page: ProcessPage) =>
+  (await pageImage(tmpPath, page))
     // Opaque output: pdfkit splits an alpha channel out pixel by pixel in JavaScript.
     .flatten({background: white})
     .rotate(page.rotate, {background: white})

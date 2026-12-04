@@ -24,6 +24,9 @@ input through [Poppler](https://poppler.freedesktop.org/).
 - **Crop** with one frame size for the whole book. You move the frame on each page,
   and a page without its own position inherits it from the page two before, so left
   and right pages line up.
+- **Perspective**: a page photographed at an angle made a rectangle, as app-kit's photo editor does it (the
+  toolbar's Perspective: its four corners dragged to the page's, then Straighten); its turn, crop and contrast are then
+  the rectangle's. The image is kept as it came, so it can be marked again or put back as it came.
 - **Contrast** correction for the whole book.
 - **Duplicate**, **delete** and **re-scan** single pages, and put them in another **order** by dragging them in the
   page list (with a finger: held a moment first; one moved at once scrolls the list).

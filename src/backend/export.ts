@@ -1,6 +1,6 @@
 // The book written as a PDF (pdfkit: each page a PNG at its own size in points) or a DjVu (each page by c44, or by
-// cjb2 in black and white as the book's `djvu` says, then joined by djvm), its pages turned, cropped and their
-// contrast changed a few at a time (pages.ts `renderPage`, work.ts), how far told, stopped when asked.
+// cjb2 in black and white as the book's `djvu` says, then joined by djvm), its pages straightened, turned, cropped
+// and their contrast changed a few at a time (pages.ts `renderPage`, work.ts), how far told, stopped when asked.
 import {createWriteStream, promises as fs} from "node:fs";
 import {tmpdir} from "node:os";
 import {basename, join} from "node:path";
@@ -43,7 +43,7 @@ const writePdf = async (path: string, job: ExportJob) => {
   try {
     const complete = await renderInOrder(
       job,
-      (page) => renderPage(job.tmpPath, page).png().toBuffer(),
+      async (page) => (await renderPage(job.tmpPath, page)).png().toBuffer(),
       (png, {crop, dpi}) => {
         const [width, height] = [points(crop.width, dpi), points(crop.height, dpi)];
         doc.addPage({margin: 0, size: [width, height]}).image(png, 0, 0, {width, height});
@@ -105,12 +105,12 @@ const writeDjvu = async (
         const dpi = String(Math.round(page.dpi));
         if (encoding === "color") {
           const pnm = join(dir, `${name}.pnm`);
-          await fs.writeFile(pnm, await toPnm(renderPage(job.tmpPath, page)));
+          await fs.writeFile(pnm, await toPnm(await renderPage(job.tmpPath, page)));
           await runTool(tools.c44 as string, ["-dpi", dpi, pnm, djvu]);
           await fs.rm(pnm);
         } else {
           const pbm = join(dir, `${name}.pbm`);
-          await fs.writeFile(pbm, await toPbm(renderPage(job.tmpPath, page)));
+          await fs.writeFile(pbm, await toPbm(await renderPage(job.tmpPath, page)));
           await runTool(tools.cjb2 as string, ["-dpi", dpi, ...(encoding === "bw-lossy" ? ["-lossy"] : []), pbm, djvu]);
           await fs.rm(pbm);
         }

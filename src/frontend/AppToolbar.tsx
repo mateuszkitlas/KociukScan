@@ -1,5 +1,5 @@
 // The row at the top: scanning (the computer's scanner, or a camera), importing, the current page
-// (duplicated, deleted, scanned again, turned), export, the main menu (the view, fullscreen, the keys, the
+// (duplicated, deleted, scanned again, turned, straightened: its perspective), export, the main menu (the view, fullscreen, the keys, the
 // launcher), and in the Electron app close. On a phone it scrolls, the main menu kept at its right end (the kit's
 // MainMenu) so it is always at hand.
 import {useState} from "react";
@@ -153,6 +153,18 @@ export const AppToolbar = (props: StatePair & {narrow: boolean}) => {
           onClick={() => set.current.rotate(deg)}
         />
       ))}
+      <IconButton
+        icon="perspective"
+        title={
+          state.perspective
+            ? "Perspective: the corners left, the page as it is"
+            : "Perspective: a page photographed at an angle made a rectangle (its four corners dragged to the page's)"
+        }
+        usage="perspective"
+        pressed={!!state.perspective}
+        disabled={!page}
+        onClick={() => set({perspective: !state.perspective})}
+      />
       <ToolbarSpacer />
       <ExportButton {...props} format="pdf" />
       <ExportButton {...props} format="djvu" />

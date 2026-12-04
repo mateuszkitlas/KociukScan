@@ -1,0 +1,116 @@
+/* a page's perspective marked (Perspective.tsx): a row with what to do and Straighten, then the page's image with its
+   four corners, as the kit's photo editor draws them (ui/PhotoEditor.module.css) */
+.perspective {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--panel-solid);
+  border-bottom: 1px solid var(--stroke);
+  font-size: 12px;
+}
+
+.bar > span {
+  flex: 1;
+  min-width: 12em;
+  color: var(--muted);
+}
+
+.area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  cursor: crosshair;
+  /* a finger drags a corner, not the page */
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.stage {
+  position: absolute;
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.corners {
+  position: absolute;
+  inset: 0;
+}
+
+.outline {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.outside {
+  fill: #0009;
+  fill-rule: evenodd;
+}
+
+.edge,
+.edgeDash {
+  fill: none;
+  stroke-width: 1;
+}
+
+.edge {
+  stroke: #fff;
+}
+
+.edgeDash {
+  stroke: #000;
+  stroke-dasharray: 4 4;
+}
+
+/* crossed: no quadrilateral to straighten */
+.corners[data-crossed] .edge {
+  stroke: var(--warn);
+}
+
+.corner {
+  position: absolute;
+  width: calc(2 * var(--grip));
+  height: calc(2 * var(--grip));
+  margin: calc(-1 * var(--grip)) 0 0 calc(-1 * var(--grip));
+  border-radius: 50%;
+  cursor: move;
+}
+
+.corner::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #000,
+    inset 0 0 0 1px #000;
+  content: "";
+}
+
+.corner:hover,
+.corner:active {
+  background: #ffffff2e;
+}

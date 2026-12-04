@@ -1,7 +1,7 @@
 // The page's state and what changes it (`useKociukState`): the book and its pages (put in another order), the page
 // shown (turned, moved, cropped, duplicated, deleted), the colour, the scanner; what goes on (scanning, importing,
 // exporting). The book is sent to the service as it changes (endpoints.ts).
-import type {Book, Color, Page, PageProps} from "../native/types.ts";
+import type {Book, Color, Page, PageProps, Perspective} from "../native/types.ts";
 import {fullPages as toFullPages, type State, type StateCommon, type StateUnion} from "../native/state.ts";
 import {usePartialState} from "./react.ts";
 import {backend, type InitProps, invoke, ToldError} from "./backend.ts";
@@ -87,6 +87,16 @@ export const useKociukState = (props: InitProps) => {
               cPageIdx: rs.cPageIdx === undefined ? undefined : validIndex(rs.book.pages, rs.cPageIdx + deltaIndex),
             })),
           duplicate: () => setPages((pages, rs) => (rs.cPageFull ? duplicate(pages, rs.cPageFull.idx) : pages)),
+          /** the current page straightened (none: as it came); its own, not inherited, and the marking done */
+          straighten: (perspective?: Perspective) =>
+            set((rs) => {
+              const page = rs.cPageFull;
+              if (!page) return {perspective: false};
+              const kept: Page = {...rs.book.pages[page.idx], perspective};
+              if (!perspective) delete kept.perspective;
+              const pages = rs.book.pages.with(page.idx, kept);
+              return {book: {...rs.book, pages}, perspective: false};
+            }),
         },
         book: Object.assign(book, {
           color: (c: Partial<Color>) => book((prevBook) => ({...prevBook, color: {...prevBook.color, ...c}})),

@@ -64,6 +64,7 @@ const MiniPageView = ({page, src, fallbackSrc, width, height, contrast, set}: Pr
               rotate={page.props.rotate}
               width={page.original.width}
               height={page.original.height}
+              perspective={page.perspective}
               x={-page.props.x}
               y={-page.props.y}
             />
