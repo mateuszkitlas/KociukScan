@@ -25,7 +25,8 @@ input through [Poppler](https://poppler.freedesktop.org/).
   and a page without its own position inherits it from the page two before, so left
   and right pages line up.
 - **Contrast** correction for the whole book.
-- **Duplicate**, **delete** and **re-scan** single pages.
+- **Duplicate**, **delete** and **re-scan** single pages, and put them in another **order** by dragging them in the
+  page list (with a finger: held a moment first; one moved at once scrolls the list).
 - **Export** to PDF or DjVu, with progress and the time left; the status bar then shows the file's size. The
   file is written only when every page is done, so stopping an export leaves no half-written book. Every page
   keeps its resolution (scanned at, or as its file had it), which gives its size on paper. DjVu pages are encoded

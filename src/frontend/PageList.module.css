@@ -1,4 +1,4 @@
-/* the page list at the left (MiniPage.tsx) */
+/* the page list at the left (MiniPage.tsx), each page in its place dragged into another (DragGrid.tsx) */
 .list {
   flex: none;
   display: flex;
@@ -24,11 +24,6 @@
   width: auto;
   padding: 10px;
   border-right: 0;
-}
-
-/* the kit has buttons side by side touch: pages apart all the same */
-.list[data-wide] > .page {
-  margin: 0 5px;
 }
 
 .page {

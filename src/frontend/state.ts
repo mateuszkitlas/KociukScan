@@ -1,11 +1,11 @@
-// The page's state and what changes it (`useKociukState`): the book and its pages, the page shown (turned, moved,
-// cropped, duplicated, deleted), the colour, the scanner; what goes on (scanning, importing, exporting). The book is
-// sent to the service as it changes (endpoints.ts).
+// The page's state and what changes it (`useKociukState`): the book and its pages (put in another order), the page
+// shown (turned, moved, cropped, duplicated, deleted), the colour, the scanner; what goes on (scanning, importing,
+// exporting). The book is sent to the service as it changes (endpoints.ts).
 import type {Book, Color, Page, PageProps} from "../native/types.ts";
 import {fullPages as toFullPages, type State, type StateCommon, type StateUnion} from "../native/state.ts";
 import {usePartialState} from "./react.ts";
 import {backend, type InitProps, invoke, ToldError} from "./backend.ts";
-import {arrayGet, satisfies, toError, validIndex} from "../native/utils.ts";
+import {arrayGet, movedIndex, moveItem, satisfies, toError, validIndex} from "../native/utils.ts";
 import {useMemo} from "react";
 import {tell} from "../../kit/ui/ask.ts";
 import {isPhone} from "../../kit/ui/device.ts";
@@ -93,6 +93,12 @@ export const useKociukState = (props: InitProps) => {
         pages: Object.assign(setPages, {
           del: (idx: number) => setPages((pages) => pages.filter((_, i) => i !== idx)),
           duplicate: (idx: number) => setPages((pages) => duplicate(pages, idx)),
+          /** the page at `from` put at `to` (dragged in the page list), the page shown still shown */
+          move: (from: number, to: number) =>
+            set((rs) => ({
+              book: {...rs.book, pages: moveItem(rs.book.pages, from, to)},
+              cPageIdx: rs.cPageIdx === undefined ? undefined : movedIndex(rs.cPageIdx, from, to),
+            })),
         }),
       });
     }, [set]),

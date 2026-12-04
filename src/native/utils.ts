@@ -107,3 +107,15 @@ export const registerEndpoints = ({
   fs.forEach((x) => add(...x));
   return () => remove && fs.forEach((x) => remove(...x));
 };
+
+/** the array with its item at `from` put at `to`, the ones between moved over (out of bounds: as it is) */
+export const moveItem = <T>(arr: readonly T[], from: number, to: number): T[] => {
+  if (from === to || !(from in arr) || !(to in arr)) return [...arr];
+  const moved = arr.filter((_, i) => i !== from);
+  moved.splice(to, 0, arr[from]);
+  return moved;
+};
+
+/** where the item at `index` is once the one at `from` is put at `to` (moveItem) */
+export const movedIndex = (index: number, from: number, to: number) =>
+  index === from ? to : from < index && index <= to ? index - 1 : to <= index && index < from ? index + 1 : index;

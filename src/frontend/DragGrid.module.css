@@ -1,0 +1,59 @@
+/* items dragged into another order (DragGrid.tsx): laid out by their container, the one dragged faded, a line on the
+   side of the one it goes onto */
+.grid {
+  display: contents;
+}
+
+.item {
+  position: relative;
+  flex: none;
+  line-height: 0;
+  /* a held finger drags, not the page's text nor an image's menu */
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.grid[data-dragging] .item {
+  cursor: grabbing;
+}
+
+.item[data-dragged] {
+  opacity: 0.4;
+}
+
+/* where the dragged one goes: a line before or after this one, across a column, down a row */
+.item[data-onto]::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.item[data-onto]:not([data-across])::before {
+  left: 0;
+  right: 0;
+  height: 3px;
+}
+
+.item[data-onto="before"]:not([data-across])::before {
+  top: -7px;
+}
+
+.item[data-onto="after"]:not([data-across])::before {
+  bottom: -7px;
+}
+
+.item[data-onto][data-across]::before {
+  top: 0;
+  bottom: 0;
+  width: 3px;
+}
+
+.item[data-onto="before"][data-across]::before {
+  left: -7px;
+}
+
+.item[data-onto="after"][data-across]::before {
+  right: -7px;
+}

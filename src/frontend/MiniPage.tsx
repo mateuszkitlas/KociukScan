@@ -1,10 +1,12 @@
 // The page list at the left: each page cropped as it will be exported, its number marked while it has no changes
-// of its own (it inherits the page's two before), the current one in the accent.
+// of its own (it inherits the page's two before), the current one in the accent; a page dragged to another place
+// (a finger: held a moment first) puts the book in that order (DragGrid.tsx), which the service keeps.
 import {memo, useEffect, useRef} from "react";
 import {scaleByPage} from "../native/logic.ts";
 import {mergeColor, type FullPage} from "../native/types.ts";
 import {calcScale, shallowEqual} from "../native/utils.ts";
 import {backend} from "./backend.ts";
+import {DragGrid} from "./DragGrid.tsx";
 import {Image} from "./Image.tsx";
 import type {SetState, StatePair} from "./state.ts";
 import styles from "./PageList.module.css";
@@ -29,6 +31,7 @@ const MiniPageView = ({page, src, fallbackSrc, width, height, contrast, set}: Pr
   const button = useRef<HTMLButtonElement>(null);
   // the arrow keys move to a page that may be out of sight
   const current = page.current;
+  const name = page.touched ? `Page ${page.idx + 1}` : `Page ${page.idx + 1}: as the page two before it`;
   useEffect(() => {
     if (current) button.current?.scrollIntoView({block: "nearest"});
   }, [current]);
@@ -39,7 +42,7 @@ const MiniPageView = ({page, src, fallbackSrc, width, height, contrast, set}: Pr
       className={styles.page}
       data-current={page.current || undefined}
       aria-current={page.current || undefined}
-      title={page.touched ? `Page ${page.idx + 1}` : `Page ${page.idx + 1}: as the page two before it`}
+      title={`${name}. Drag: to another place`}
       onClick={() => set({cPageIdx: page.idx})}
     >
       <div style={{width: width * scale, height: height * scale, overflow: "hidden"}}>
@@ -83,18 +86,24 @@ const MiniPage = memo(
 /** `wide`: the whole width (a phone's), the pages in rows */
 export const PageList = ({state, set, wide}: StatePair & {wide?: boolean}) => (
   <nav className={styles.list} aria-label="Pages" data-area="pages" data-wide={wide || undefined}>
-    {state.fullPages.map((p) => (
-      <MiniPage
-        key={`${p.id}-${p.idx}`}
-        page={p}
-        src={backend().thumbUrl(p.id)}
-        fallbackSrc={backend().pageUrl(p.id)}
-        width={state.book.width}
-        height={state.book.height}
-        contrast={mergeColor(p, state.book).contrast}
-        set={set}
-      />
-    ))}
+    <DragGrid
+      keys={state.fullPages.map((p) => `${p.id}-${p.idx}`)}
+      onMove={set.pages.move}
+      item={(idx) => {
+        const p = state.fullPages[idx];
+        return (
+          <MiniPage
+            page={p}
+            src={backend().thumbUrl(p.id)}
+            fallbackSrc={backend().pageUrl(p.id)}
+            width={state.book.width}
+            height={state.book.height}
+            contrast={mergeColor(p, state.book).contrast}
+            set={set}
+          />
+        );
+      }}
+    />
     {!state.fullPages.length && <p className={styles.empty}>No pages yet: scan one, or import them (Settings).</p>}
   </nav>
 );
