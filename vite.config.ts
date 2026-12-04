@@ -6,7 +6,10 @@
 //     vite build --mode preload  what the page may ask of the main process (src/backend/preload.ts), dist/preload.cjs
 // - In the launcher (kit/launcher/: `node kit/scripts/dev.mjs`, the Vite server): the page under the app's prefix
 //   (appPlugin), and the service as the server's API (src/server/routes.ts), its book in data/book; from the
-//   computer's browser, and from a phone (the tunnel), whose camera is its scanner.
+//   computer's browser, and from a phone (the tunnel), whose camera is its scanner. Through the tunnel the launcher
+//   serves the page as built (kit/launcher/built.ts: this app's `vite build` with APP_KIT_COMMIT given and an
+//   --outDir of its own, used once appPlugin has marked it, app-kit-build.json): with APP_KIT_COMMIT, `vite build`
+//   builds that page, as the server gives it (by default into dist/web, never over the Electron app's dist/).
 import {isAbsolute, join} from "node:path";
 import {defineConfig, type Plugin, type UserConfig} from "vite";
 import react from "@vitejs/plugin-react";
@@ -44,7 +47,8 @@ export default defineConfig(({command, mode}) => {
   if (mode === "main") return node("src/backend/index.ts", "es", "main.js", "static");
   // a sandboxed preload is a CommonJS script
   if (mode === "preload") return node("src/backend/preload.ts", "cjs", "preload.cjs", false);
-  if (command === "serve") {
+  // the launcher's page: served, or built for the tunnel (the launcher's build: APP_KIT_COMMIT given)
+  if (command === "serve" || process.env.APP_KIT_COMMIT) {
     const data = join(process.cwd(), "data");
     return {
       plugins: [
@@ -71,6 +75,8 @@ export default defineConfig(({command, mode}) => {
         // (Book.pdf, gitignored); the kit's own list (appPlugin) is kept beside these
         fs: {deny: [`${globEscaped(process.cwd())}/dist/**`, `${globEscaped(process.cwd())}/*.{pdf,djvu}`]},
       },
+      // built (the launcher gives its own --outDir): beside the Electron app's page, never emptying dist/ (its book)
+      build: {outDir: "dist/web", emptyOutDir: true},
     };
   }
   return {
