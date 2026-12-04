@@ -55,14 +55,15 @@ const ExportButton = ({state, set, format}: StatePair & {format: ExportFormat}) 
   );
 };
 
-/** the ☰: the view (the kit's: Minimal, the interface's size, a phone's layout), fullscreen, the keys, the traffic; the launcher */
+/** the ☰: the view (the kit's: the interface's size, a phone's layout; no Minimal), fullscreen, the keys, the traffic;
+ * the launcher */
 const AppMenu = ({onKeys}: {onKeys: () => void}) => {
   const prefs = view.use();
   return (
     <MainMenu
       title="Menu: the view, fullscreen, the keyboard's shortcuts; the launcher"
       items={() => [
-        {label: "View", items: viewMenuItems(prefs, view.set)},
+        {label: "View", items: viewMenuItems(prefs, view.set, {minimal: false})},
         fullscreenItem(),
         ...(isPhone() ? [] : [{label: "Keyboard shortcuts…", keep: false, action: onKeys}]),
         // in the launcher only: the desktop app has no server

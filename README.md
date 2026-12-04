@@ -97,7 +97,7 @@ Scanned pages, their thumbnails and the project file (`book.json`) are stored in
 
 The window: the toolbar at the top, the pages at the left, the current page in the middle, the settings in the
 sidebar at the right (drag its edge to make it wider or narrower), and the status bar at the bottom. The ☰ at the
-toolbar's right (a phone's: at its left) has the view (Minimal, the interface's size; Ctrl+wheel steps it too),
+toolbar's right has the view (the interface's size; Ctrl+wheel steps it too),
 Fullscreen, the keyboard's shortcuts and the launcher (from the Electron app: in the browser).
 
 1. In the settings' **Scanner**: press the magnifier to look for scanners and choose one (or leave "The first
