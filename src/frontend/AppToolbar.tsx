@@ -1,6 +1,7 @@
 // The row at the top: scanning (the computer's scanner, or this device's camera), importing, the current page
 // (duplicated, deleted, scanned again, turned), export, the main menu (the view, fullscreen, the keys, the
-// launcher), and in the Electron app close. On a phone it scrolls, the main menu first so it is always at hand.
+// launcher), and in the Electron app close. On a phone it scrolls, the main menu kept at its right end (the kit's
+// MainMenu) so it is always at hand.
 import {useState} from "react";
 import {Button, IconButton} from "../../kit/ui/Button.tsx";
 import type {IconName} from "../../kit/ui/Icon.tsx";
@@ -82,7 +83,6 @@ export const AppToolbar = (props: StatePair & {narrow: boolean}) => {
     <Toolbar className={styles.toolbar} narrow={narrow} scroll={narrow}>
       {narrow ? (
         <>
-          {menu}
           {/* a touch screen shows what a button does only in help mode */}
           <HelpButton />
           <ToolbarSeparator />
@@ -155,7 +155,8 @@ export const AppToolbar = (props: StatePair & {narrow: boolean}) => {
       <ToolbarSpacer />
       <ExportButton {...props} format="pdf" />
       <ExportButton {...props} format="djvu" />
-      {!narrow && menu}
+      {/* the ☰ always the last, at the right (a phone's bar scrolls under it: the kit's MainMenu) */}
+      {menu}
       {backend().kind === "electron" && (
         <>
           <ToolbarSeparator />
