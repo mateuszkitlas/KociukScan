@@ -1,6 +1,6 @@
 # KociukScan
 
-An app for scanning books on a flatbed scanner (or with a phone's camera) and turning the scans into a
+An app for scanning books on a flatbed scanner (or with a camera: a phone's, a computer's) and turning the scans into a
 clean PDF or DjVu. It runs two ways, the same app both: as a desktop app (Electron), and in the
 [launcher](https://github.com/mateuszkitlas/app-kit) of app-kit, from the computer's browser and from a phone (an
 app on its home screen), whose camera is then its scanner. Built with Electron, React and TypeScript, and the user interface of
@@ -102,7 +102,10 @@ toolbar's right has the view (the interface's size; Ctrl+wheel steps it too),
 Fullscreen, the keyboard's shortcuts and the launcher (from the Electron app: in the browser).
 
 1. In the settings' **Scanner**: press the magnifier to look for scanners and choose one (or leave "The first
-   one found"), choose the resolution, and the **pause** that "scan many" waits between pages.
+   one found"), or a camera of the computer's (a webcam, a phone used as a camera: in the Electron app, and in a
+   browser on the computer through the launcher; the browser names them once one has been used, or once the
+   magnifier has asked to use one), choose the resolution, and the **pause** that "scan many" waits between pages.
+   A camera's picture fills the window: the circle takes a photo, as on a phone.
 2. Scan pages with the circle (one page) or the triangle (many pages, one after another; press it again
    to stop), or import them with the arrow into a tray (press it again to stop).
 3. Click a page at the left. Drag the crop frame into place (tick **The crop frame can be resized** in

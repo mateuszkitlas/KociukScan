@@ -9,7 +9,8 @@ import {arrayGet, movedIndex, moveItem, satisfies, toError, validIndex} from "..
 import {useMemo} from "react";
 import {tell} from "../../kit/ui/ask.ts";
 import {isPhone} from "../../kit/ui/device.ts";
-import {CAMERA, hasCamera} from "./actions.ts";
+import {hasCamera} from "./actions.ts";
+import {CAMERA} from "./cameras.ts";
 
 export type StatePair = {state: X[0]; set: X[1]};
 export type SetState = X[1];

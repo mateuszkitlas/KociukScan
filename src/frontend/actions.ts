@@ -1,9 +1,10 @@
-// What the toolbar, the settings and the keys do with the book: scanning (with the computer's scanner, or with this
-// device's camera), importing, deleting, exporting.
+// What the toolbar, the settings and the keys do with the book: scanning (with the computer's scanner, or with a
+// camera: a phone's, a computer's), importing, deleting, exporting.
 import {askConfirm} from "../../kit/ui/ask.ts";
 import {isPhone} from "../../kit/ui/device.ts";
 import type {ExportFormat, Page} from "../native/types.ts";
 import {backend, ToldError} from "./backend.ts";
+import {isCamera} from "./cameras.ts";
 import type {SetState, StatePair} from "./state.ts";
 
 export const formatNames: Record<ExportFormat, string> = {pdf: "PDF", djvu: "DjVu"};
@@ -15,21 +16,19 @@ export const run = (action: Promise<unknown>) =>
     if (!(e instanceof ToldError)) throw e;
   });
 
-/** the device that is this page's own camera (a phone's), not a scanner of the computer's */
-export const CAMERA = ":camera";
-
-/** the page may show the camera's picture itself (a secure context: https, localhost; not the Electron app) */
+/** the page may show a camera's picture itself (a secure context: https, localhost, the Electron app's window) */
 export const canStream = () => typeof navigator.mediaDevices?.getUserMedia === "function";
 
 /**
- * a camera to scan with: a browser's page that may show the camera, or a phone's on any address (on plain http,
- * the launcher's in the local network, its photos are taken in the camera app); not the Electron app
+ * a camera to scan with: wherever the page may show its picture (a computer's browser on localhost or through the
+ * tunnel, the Electron app, a phone through the tunnel), and a phone's on any address (on plain http, the launcher's
+ * in the local network, its photos are taken in the camera app)
  */
-export const hasCamera = () => backend().kind === "web" && (canStream() || isPhone());
+export const hasCamera = () => canStream() || (backend().kind === "web" && isPhone());
 
 /** one page from the scanner (or the camera), added at the end */
 export const scanOne = async ({state, set}: StatePair) => {
-  if (state.device === CAMERA) return set({kind: "scanning one", camera: {mode: "one"}});
+  if (isCamera(state.device)) return set({kind: "scanning one", camera: {mode: "one"}});
   set({kind: "scanning one"});
   try {
     await set.invoke("scanOne", state.device); // the service adds it (the pageAdded broadcast)
@@ -40,7 +39,7 @@ export const scanOne = async ({state, set}: StatePair) => {
 
 /** pages one after another, `book.delay` apart, until stopped (each comes as the pageAdded broadcast) */
 export const scanMany = async ({state, set}: StatePair) => {
-  if (state.device === CAMERA) return set({kind: "scanning many", camera: {mode: "many"}});
+  if (isCamera(state.device)) return set({kind: "scanning many", camera: {mode: "many"}});
   set({kind: "scanning many"});
   try {
     await set.invoke("scanMany", state.device);
@@ -64,7 +63,7 @@ export const replacePage = (set: SetState, idx: number, page: Page) =>
 export const scanAgain = async ({state, set}: StatePair, idx: number) => {
   if (!(await askConfirm(`Scan page ${idx + 1} again? The new scan replaces it.`, {title: "Scan again", ok: "Scan"})))
     return;
-  if (state.device === CAMERA) return set({kind: "scanning one", camera: {mode: "one", replace: idx}});
+  if (isCamera(state.device)) return set({kind: "scanning one", camera: {mode: "one", replace: idx}});
   set({kind: "scanning one"});
   try {
     replacePage(set, idx, await set.invoke("scanOne", state.device, false));

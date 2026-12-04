@@ -45,8 +45,20 @@ const electronBackend = (bridge: Bridge, tmpPath: string): Backend => ({
   pageUrl: (id) => fileUrl(idToPng(tmpPath, id)),
   thumbUrl: (id) => fileUrl(idToThumbnail(tmpPath, id)),
   importFiles: async (files) => {
-    const paths = files.map((file) => bridge.pathOf(file)).filter(Boolean);
-    return paths.length ? ((await bridge.invoke("importFiles", paths)) as Page[]) : [];
+    if (!files.length) return [];
+    // files on this computer (picked, dropped) are read where they are, all in one import
+    const paths = files.map((file) => bridge.pathOf(file));
+    if (paths.every(Boolean)) return (await bridge.invoke("importFiles", paths)) as Page[];
+    // one the page made (a camera's photo) is on no disk: its bytes are sent. One after another, in their order
+    const pages: Page[] = [];
+    for (const [i, file] of files.entries()) {
+      const path = paths[i];
+      const added = path
+        ? await bridge.invoke("importFiles", [path])
+        : await bridge.invoke("importBytes", file.name, new Uint8Array(await file.arrayBuffer()));
+      pages.push(...(added as Page[]));
+    }
+    return pages;
   },
   exported: () => undefined,
 });

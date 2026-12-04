@@ -1,4 +1,4 @@
-// The row at the top: scanning (the computer's scanner, or this device's camera), importing, the current page
+// The row at the top: scanning (the computer's scanner, or a camera), importing, the current page
 // (duplicated, deleted, scanned again, turned), export, the main menu (the view, fullscreen, the keys, the
 // launcher), and in the Electron app close. On a phone it scrolls, the main menu kept at its right end (the kit's
 // MainMenu) so it is always at hand.
@@ -14,7 +14,6 @@ import {fullscreenItem, viewMenuItems} from "../../kit/ui/viewMenu.ts";
 import type {ExportFormat} from "../native/types.ts";
 import {
   run,
-  CAMERA,
   deletePage,
   exportBook,
   formatNames,
@@ -25,6 +24,7 @@ import {
   stopScanning,
 } from "./actions.ts";
 import {backend} from "./backend.ts";
+import {isCamera} from "./cameras.ts";
 import {Keys} from "./Keys.tsx";
 import {view} from "./view.ts";
 import type {StatePair} from "./state.ts";
@@ -77,7 +77,7 @@ export const AppToolbar = (props: StatePair & {narrow: boolean}) => {
   const {state, set, narrow} = props;
   const idle = state.kind === "nothing";
   const page = state.cPageFull;
-  const camera = state.device === CAMERA;
+  const camera = isCamera(state.device);
   const [keys, setKeys] = useState(false);
   const menu = <AppMenu onKeys={() => setKeys(true)} />;
   return (

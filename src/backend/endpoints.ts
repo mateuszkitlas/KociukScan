@@ -1,5 +1,8 @@
 // The Electron app's endpoints: the service (service.ts) with the book in dist/tmp, the system's dialogs for where
-// an export goes and which files to import, the export opened when written, and the window closed.
+// an export goes and which files to import, a file the page made imported (a camera's photo), the export opened when
+// written, and the window closed.
+import {promises as fs} from "node:fs";
+import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {dialog, ipcMain, webContents} from "electron";
 import open from "open";
@@ -55,6 +58,19 @@ const endpoints = async (app: Electron.App) => {
       const files = paths?.length ? paths : await askFiles();
       return files.length ? service.importFiles(files) : [];
     },
+    /** a file the page made, which is nowhere on this computer (a camera's photo), imported: written into a folder of
+     * its own a moment, by its kind (the name's extension; the rest of it not used) */
+    importBytes: async (name: string, bytes: Uint8Array) => {
+      const extension = name.match(/\.([a-z0-9]{1,5})$/i)?.[1]?.toLowerCase() ?? "jpg";
+      const dir = await fs.mkdtemp(join(tmpdir(), "kociukscan-made-"));
+      try {
+        const path = join(dir, `made.${extension}`);
+        await fs.writeFile(path, bytes);
+        return await service.importFiles([path]);
+      } finally {
+        await fs.rm(dir, {recursive: true, force: true});
+      }
+    },
     /** the book written where the user says, then opened */
     exportBook: async (format: ExportFormat) => {
       const written = await service.exportBook(format);
@@ -76,5 +92,5 @@ export const registerMainEndpoints = async (app: Electron.App) =>
     endpoints: await endpoints(app),
   });
 
-/** what the page may call (in the launcher's server all but closeApp, and importFiles takes uploads there) */
+/** what the page may call (in the launcher's server all but closeApp and importBytes: its uploads are /api/import) */
 export type MainEndpoints = Awaited<ReturnType<typeof endpoints>>;

@@ -1,11 +1,12 @@
-// This device's camera as the scanner (a phone's, in the launcher's page). Each photo goes to the computer as it is
+// A camera as the scanner: a phone's (in the launcher's page), or a computer's (a webcam, a phone used as one; in a
+// browser, in the Electron app), the one chosen in the settings (cameras.ts). Each photo goes to the computer as it is
 // taken, at the largest size the camera gives, and comes back as a page (the service adds it).
 //
-// Where the page may use the camera itself (https: the tunnel; localhost): its picture over the whole screen, a page
-// taken with the shutter, or, for "many", one every `delay` seconds (the book's pause, as the scanner's Scan many: the
-// page turned in between); the screen stays on meanwhile. Where it may not (plain http: the launcher's address in
-// the local network), each photo is taken in the phone's camera app, which a file field opens: the shutter here
-// opens it, for "many" once per page.
+// Where the page may use the camera itself (https: the tunnel; localhost; the Electron app): its picture over the
+// whole screen (a computer's: the window), a page taken with the shutter, or, for "many", one every `delay` seconds
+// (the book's pause, as the scanner's Scan many: the page turned in between); the screen stays on meanwhile. Where it
+// may not (a phone on plain http: the launcher's address in the local network), each photo is taken in the phone's
+// camera app, which a file field opens: the shutter here opens it, for "many" once per page.
 import {useEffect, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 import {keepAwake} from "../../kit/client/wakeLock.ts";
@@ -14,26 +15,12 @@ import {IconButton} from "../../kit/ui/Button.tsx";
 import {useLatest} from "../../kit/ui/useLatest.ts";
 import {toError} from "../native/utils.ts";
 import {canStream, replacePage} from "./actions.ts";
+import {ASKED, CAMERA, cameraConstraints} from "./cameras.ts";
 import {beep} from "./endpoints.ts";
 import type {SetState, StatePair} from "./state.ts";
 import styles from "./Camera.module.css";
 
 type Mode = NonNullable<StatePair["state"]["camera"]>;
-
-// The camera's picture at the largest size it gives: a browser opens it small (640×480) unless asked, and cuts it
-// down to what it was asked for, each side on its own (asked 4096×4096, a 4624×3472 camera gave 4096×3472). So it
-// is asked for more than any side it has, the same both ways (a phone held upright turns the picture): the browser
-// takes its largest picture, whole. Where a photo is a frame of the picture (Firefox, Safari), the frame is that big.
-
-/** more than any camera's side (a 200 MP phone camera's is 16320) */
-const ASKED = 16384;
-
-/** the camera as a browser opens it: the back one, at the largest it gives */
-const LARGEST: MediaTrackConstraints = {
-  facingMode: {ideal: "environment"},
-  width: {ideal: ASKED},
-  height: {ideal: ASKED},
-};
 
 /** where the browser tells the camera's sizes and one is larger still (not a phone's), that one */
 const atLargest = async (track: MediaStreamTrack) => {
@@ -130,13 +117,14 @@ const LiveCamera = ({state, set, close}: StatePair & {close: () => void}) => {
   const [left, setLeft] = useState<number>();
   const {send, counted} = useSend(set, camera);
   const done = useLatest(close);
+  const device = state.device ?? CAMERA;
 
-  // the back camera, as large as it gives; the screen kept on
+  // the camera chosen (else the back one), as large as it gives; the screen kept on
   useEffect(() => {
     let stream: MediaStream | undefined;
     let gone = false;
     navigator.mediaDevices
-      .getUserMedia({audio: false, video: LARGEST})
+      .getUserMedia({audio: false, video: cameraConstraints(device)})
       .then(async (opened) => {
         stream = opened;
         const [track] = opened.getVideoTracks();
@@ -157,7 +145,7 @@ const LiveCamera = ({state, set, close}: StatePair & {close: () => void}) => {
       stream?.getTracks().forEach((t) => t.stop());
       awake();
     };
-  }, [done]);
+  }, [done, device]);
 
   const take = useLatest(async () => {
     if (!shooter) return;
