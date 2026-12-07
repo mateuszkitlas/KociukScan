@@ -23,7 +23,7 @@
     "sharp": "^0.35.5"
   },
   "scripts": {
-    "prepare": "node kit/scripts/codemap.mjs",
+    "prepare": "husky && node kit/scripts/codemap.mjs",
     "suggestions": "node kit/server/suggestions.ts",
     "dev": "node kit/scripts/dev.mjs",
     "build": "tsc --noEmit && vite build && vite build --mode main && vite build --mode preload",
@@ -56,7 +56,9 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.14.0",
+    "husky": "^9.1.7",
     "knip": "^6.49.0",
+    "lint-staged": "^17.6.3",
     "playwright-core": "1.65.0",
     "prettier": "^3.10.1",
     "typescript": "~6.0.3",
