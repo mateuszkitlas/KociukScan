@@ -1,3 +1,5 @@
+// Small helpers shared by the service, the server and the page, free of Node and the DOM so each host can import them:
+// types, safe parsing, arrays reordered, the page files' names, the bridge's channels typed from the endpoints.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type AnyFun = (...args: any[]) => any;
 export type SRecord<T> = Record<string, T>;
