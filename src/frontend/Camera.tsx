@@ -82,7 +82,7 @@ const useSend = (set: SetState, camera: Mode) => {
     setSending((n) => n + 1);
     uploads.current = uploads.current.then(async () => {
       try {
-        const [page] = await set.upload([file]);
+        const [page] = await set.upload([file], "camera");
         if (camera.replace !== undefined && page) replacePage(set, camera.replace, page);
       } catch {
         // told by upload

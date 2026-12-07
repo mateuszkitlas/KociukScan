@@ -1,6 +1,6 @@
 // The row at the top: scanning (the computer's scanner, or a camera), importing, the current page
-// (duplicated, deleted, scanned again, turned, straightened: its perspective), export, the main menu (the view, fullscreen, the keys, the
-// launcher), and in the Electron app close. On a phone it scrolls, the main menu kept at its right end (the kit's
+// (duplicated, deleted, scanned again, turned, straightened: its perspective), export, the main menu (the view, fullscreen, the keys,
+// the statistics, the launcher), and in the Electron app close. On a phone it scrolls, the main menu kept at its right end (the kit's
 // MainMenu) so it is always at hand.
 import {useState} from "react";
 import {Button, IconButton} from "../../kit/ui/Button.tsx";
@@ -26,6 +26,7 @@ import {
 import {backend} from "./backend.ts";
 import {isCamera} from "./cameras.ts";
 import {Keys} from "./Keys.tsx";
+import {StatsDialog} from "./StatsDialog.tsx";
 import {view} from "./view.ts";
 import type {StatePair} from "./state.ts";
 import styles from "./App.module.css";
@@ -55,17 +56,18 @@ const ExportButton = ({state, set, format}: StatePair & {format: ExportFormat}) 
   );
 };
 
-/** the ☰: the view (the kit's: the interface's size, a phone's layout; no Minimal), fullscreen, the keys, the traffic;
- * the launcher */
-const AppMenu = ({onKeys}: {onKeys: () => void}) => {
+/** the ☰: the view (the kit's: the interface's size, a phone's layout; no Minimal), fullscreen, the keys, the
+ * statistics, the traffic; the launcher */
+const AppMenu = ({onKeys, onStats}: {onKeys: () => void; onStats: () => void}) => {
   const prefs = view.use();
   return (
     <MainMenu
-      title="Menu: the view, fullscreen, the keyboard's shortcuts; the launcher"
+      title="Menu: the view, fullscreen, the keyboard's shortcuts, statistics; the launcher"
       items={() => [
         {label: "View", items: viewMenuItems(prefs, view.set, {minimal: false})},
         fullscreenItem(),
         ...(isPhone() ? [] : [{label: "Keyboard shortcuts…", keep: false, action: onKeys}]),
+        {label: "Statistics…", keep: false, action: onStats},
         // in the launcher only: the desktop app has no server
         ...(backend().kind === "web" ? [trafficItem(), suggestionItem()] : []),
       ]}
@@ -79,7 +81,8 @@ export const AppToolbar = (props: StatePair & {narrow: boolean}) => {
   const page = state.cPageFull;
   const camera = isCamera(state.device);
   const [keys, setKeys] = useState(false);
-  const menu = <AppMenu onKeys={() => setKeys(true)} />;
+  const [stats, setStats] = useState(false);
+  const menu = <AppMenu onKeys={() => setKeys(true)} onStats={() => setStats(true)} />;
   return (
     <Toolbar className={styles.toolbar} narrow={narrow} scroll={narrow}>
       {narrow ? (
@@ -177,6 +180,7 @@ export const AppToolbar = (props: StatePair & {narrow: boolean}) => {
         </>
       )}
       {keys && <Keys onClose={() => setKeys(false)} />}
+      {stats && <StatsDialog onClose={() => setStats(false)} />}
     </Toolbar>
   );
 };

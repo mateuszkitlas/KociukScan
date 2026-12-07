@@ -11,6 +11,7 @@ import {tell} from "../../kit/ui/ask.ts";
 import {isPhone} from "../../kit/ui/device.ts";
 import {hasCamera} from "./actions.ts";
 import {CAMERA} from "./cameras.ts";
+import type {ImportSource} from "../native/stats.ts";
 
 export type StatePair = {state: X[0]; set: X[1]};
 export type SetState = X[1];
@@ -62,9 +63,9 @@ export const useKociukState = (props: InitProps) => {
       return Object.assign(set, {
         invoke: invoke(report),
         /** files' pages imported (picked, dropped, photographed); what goes wrong is told */
-        upload: (files: File[]) =>
+        upload: (files: File[], from?: ImportSource) =>
           backend()
-            .importFiles(files)
+            .importFiles(files, from)
             .catch((e) => {
               const message = toError(e).message;
               report(message);

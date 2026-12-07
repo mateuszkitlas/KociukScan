@@ -7,7 +7,7 @@
 //   GET  /api/events                        → server-sent events, each {channel, args}: what the service tells the
 //                                              pages (pages added, the book changed elsewhere, progress)
 //   GET  /api/pages/<id>.png | <id>.thumb.jpg → a page's image, its thumbnail (kept for good: they never change)
-//   POST /api/import?name=<file name> ← the file → {value}: written to disk as it comes, then its pages imported
+//   POST /api/import?name=<file name>[&from=camera] ← the file → {value}: written to disk as it comes, then its pages imported
 //                                              (a PDF, a DjVu, an image: a phone's camera's photo too); how many
 //   GET  /api/exports/<file>                → the book last exported, downloaded
 import {createReadStream, createWriteStream, promises as fs} from "node:fs";
@@ -31,6 +31,7 @@ const callable = [
   "abortExport",
   "listDevices",
   "setBook",
+  "stats",
 ] as const satisfies (keyof Service)[];
 
 const HEARTBEAT_MS = 25_000;
@@ -175,7 +176,9 @@ export const kociukscanRoutes = (data: string, fontPath: string): Route[] => {
         if ((error as Error).message === "too big") return answer(response, 413, {error: "too big"});
         throw error;
       }
-      return answer(response, 200, {value: await (await service).importFiles([path])});
+      return answer(response, 200, {
+        value: await (await service).importFiles([path], url.searchParams.get("from") === "camera" ? "camera" : "file"),
+      });
     } finally {
       await fs.rm(path, {force: true});
     }

@@ -5,6 +5,7 @@ import {download} from "../../kit/client/download.ts";
 import {apiUrl, appHeaders, appName, serverReady, watchServer} from "../../kit/client/server.ts";
 import type {MainEndpoints} from "../backend/endpoints.ts";
 import type {Bridge} from "../backend/preload.ts";
+import type {ImportSource} from "../native/stats.ts";
 import type {ExportResult, Page} from "../native/types.ts";
 import {genInvoke, idToPng, idToThumbnail, toError} from "../native/utils.ts";
 
@@ -29,7 +30,7 @@ export interface Backend {
   pageUrl: (id: number) => string;
   thumbUrl: (id: number) => string;
   /** files picked, dropped or photographed, their pages imported (each told as it comes); the pages that came */
-  importFiles: (files: File[]) => Promise<Page[]>;
+  importFiles: (files: File[], from?: ImportSource) => Promise<Page[]>;
   /** a book written, given to the user: the Electron app has opened it, a page downloads it */
   exported: (result: ExportResult) => void;
 }
@@ -44,18 +45,18 @@ const electronBackend = (bridge: Bridge, tmpPath: string): Backend => ({
   onReconnect: () => () => undefined,
   pageUrl: (id) => fileUrl(idToPng(tmpPath, id)),
   thumbUrl: (id) => fileUrl(idToThumbnail(tmpPath, id)),
-  importFiles: async (files) => {
+  importFiles: async (files, from = "file") => {
     if (!files.length) return [];
     // files on this computer (picked, dropped) are read where they are, all in one import
     const paths = files.map((file) => bridge.pathOf(file));
-    if (paths.every(Boolean)) return (await bridge.invoke("importFiles", paths)) as Page[];
+    if (paths.every(Boolean)) return (await bridge.invoke("importFiles", paths, from)) as Page[];
     // one the page made (a camera's photo) is on no disk: its bytes are sent. One after another, in their order
     const pages: Page[] = [];
     for (const [i, file] of files.entries()) {
       const path = paths[i];
       const added = path
-        ? await bridge.invoke("importFiles", [path])
-        : await bridge.invoke("importBytes", file.name, new Uint8Array(await file.arrayBuffer()));
+        ? await bridge.invoke("importFiles", [path], from)
+        : await bridge.invoke("importBytes", file.name, new Uint8Array(await file.arrayBuffer()), from);
       pages.push(...(added as Page[]));
     }
     return pages;
@@ -108,11 +109,11 @@ const webBackend = (): Backend => {
     },
     pageUrl: (id) => apiUrl(`/api/pages/${id}.png`),
     thumbUrl: (id) => apiUrl(`/api/pages/${id}.thumb.jpg`),
-    importFiles: async (files) => {
+    importFiles: async (files, from = "file") => {
       const pages: Page[] = [];
       // one after another: the pages come in the files' order. The browser sends each from its disk as it goes.
       for (const file of files) {
-        const path = `/api/import?name=${encodeURIComponent(file.name)}`;
+        const path = `/api/import?name=${encodeURIComponent(file.name)}${from === "camera" ? "&from=camera" : ""}`;
         pages.push(...((await post(path, {headers: appHeaders(), body: file})) as Page[]));
       }
       return pages;

@@ -9,6 +9,7 @@ import open from "open";
 import type {ExportFormat} from "../native/types.ts";
 import {registerEndpoints, type AnyFun, type SRecord} from "../native/utils.ts";
 import {importFormats} from "./import.ts";
+import type {ImportSource} from "../native/stats.ts";
 import {createService} from "./service.ts";
 
 const formats: Record<ExportFormat, {name: string; extension: string}> = {
@@ -54,19 +55,19 @@ const endpoints = async (app: Electron.App) => {
   return {
     ...service,
     /** pages from files (none given: chosen in the system's dialog) */
-    importFiles: async (paths?: string[]) => {
+    importFiles: async (paths?: string[], from: ImportSource = "file") => {
       const files = paths?.length ? paths : await askFiles();
-      return files.length ? service.importFiles(files) : [];
+      return files.length ? service.importFiles(files, from) : [];
     },
     /** a file the page made, which is nowhere on this computer (a camera's photo), imported: written into a folder of
      * its own a moment, by its kind (the name's extension; the rest of it not used) */
-    importBytes: async (name: string, bytes: Uint8Array) => {
+    importBytes: async (name: string, bytes: Uint8Array, from: ImportSource = "file") => {
       const extension = name.match(/\.([a-z0-9]{1,5})$/i)?.[1]?.toLowerCase() ?? "jpg";
       const dir = await fs.mkdtemp(join(tmpdir(), "kociukscan-made-"));
       try {
         const path = join(dir, `made.${extension}`);
         await fs.writeFile(path, bytes);
-        return await service.importFiles([path]);
+        return await service.importFiles([path], from);
       } finally {
         await fs.rm(dir, {recursive: true, force: true});
       }

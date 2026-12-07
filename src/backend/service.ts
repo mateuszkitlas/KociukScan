@@ -1,5 +1,5 @@
 // What the app does on the computer, the same in the Electron app and in the launcher's server: the book kept in
-// `dataPath`, scanning (the computer's scanners), importing, exporting. Each host gives it what differs: how the
+// `dataPath`, scanning (the computer's scanners), importing, exporting, and what was done counted (stats.json). Each host gives it what differs: how the
 // pages hear of things (`send`) and where an export goes (`exportTo`: Electron asks with its dialog, the server
 // writes into its exports folder).
 import {promises as fs} from "node:fs";
@@ -7,6 +7,7 @@ import {join} from "node:path";
 import * as STB from "scanner-to-buffer";
 import type {RendererEndpoints} from "../frontend/endpoints.ts";
 import type {Book, ExportFormat, Page} from "../native/types.ts";
+import {count, readStats, type ImportSource, type Stats, type Tally} from "../native/stats.ts";
 import {genBroadcast, sleep, toError} from "../native/utils.ts";
 import {exportBook} from "./export.ts";
 import {jsonFile} from "./files.ts";
@@ -38,6 +39,12 @@ export const createService = async (host: ServiceHost) => {
   await fs.mkdir(dataPath, {recursive: true});
   const bookFile = jsonFile<Book>(join(dataPath, "book.json"));
   state.book = await bookFile.load(state.book);
+  const statsFile = jsonFile<unknown>(join(dataPath, "stats.json"));
+  let stats = readStats(await statsFile.load(undefined));
+  const tally = (add: Partial<Tally>) => {
+    stats = count(stats, add);
+    statsFile.save(stats);
+  };
   createMissingThumbnails(dataPath, state.book.pages).catch((e) =>
     console.error("Could not create missing thumbnails", e),
   );
@@ -53,7 +60,10 @@ export const createService = async (host: ServiceHost) => {
       throw new Error(`No scanner scanned on the computer: is it plugged in and on? (${said})`);
     }
   };
-  const save = ({image, dpi}: {image: Uint8Array; dpi: number}) => savePage(dataPath, image, dpi);
+  const save = ({image, dpi}: {image: Uint8Array; dpi: number}) => {
+    tally({scanned: 1});
+    return savePage(dataPath, image, dpi);
+  };
 
   /** the book kept and told to every page but `from` (the page that changed it) */
   const keep = (book: Book, from?: string) => {
@@ -76,13 +86,16 @@ export const createService = async (host: ServiceHost) => {
   return {
     init: async () => ({tmpPath: dataPath, book: state.book}),
     /** the files' pages (paths on this computer), each told to the pages as it comes; how many came */
-    importFiles: (paths: string[]) => {
+    importFiles: (paths: string[], from: ImportSource = "file") => {
       state.abortImport = false;
       return importFiles(paths, {
         tmpPath: dataPath,
         dpi: state.book.dpi,
         aborted: () => state.abortImport,
-        add: (page) => addPage(page),
+        add: (page) => {
+          tally(from === "camera" ? {photographed: 1} : {imported: 1});
+          addPage(page);
+        },
         progress: (progress) => broadcast("importProgress", progress),
       });
     },
@@ -91,17 +104,20 @@ export const createService = async (host: ServiceHost) => {
     scanOne: async (device?: string, add = true) => {
       if (state.scanning) throw new Error("The scanner is busy.");
       state.scanning = "one";
+      const start = Date.now();
       try {
         const page = await save(await scan(device));
         if (add) addPage(page, true);
         return page;
       } finally {
+        tally({scanningMs: Date.now() - start});
         state.scanning = undefined;
       }
     },
     scanMany: async (device?: string) => {
       if (state.scanning) throw new Error("The scanner is busy.");
       state.scanning = "many";
+      const start = Date.now();
       try {
         while (state.scanning === "many") {
           const scanned = await scan(device);
@@ -111,6 +127,7 @@ export const createService = async (host: ServiceHost) => {
           await sleep(state.book.delay);
         }
       } finally {
+        tally({scanningMs: Date.now() - start});
         state.scanning = undefined;
       }
     },
@@ -118,7 +135,7 @@ export const createService = async (host: ServiceHost) => {
     /** the book written where the host says; what was written, and where (none: cancelled or stopped) */
     exportBook: async (format: ExportFormat) => {
       state.abortExport = false;
-      return exportBook(
+      const written = await exportBook(
         format,
         {
           tmpPath: dataPath,
@@ -129,9 +146,13 @@ export const createService = async (host: ServiceHost) => {
         },
         host.exportTo,
       );
+      if (written) tally({[format]: 1, exportedPages: written.pages});
+      return written;
     },
     abortExport: () => void (state.abortExport = true),
     listDevices: () => STB.list(),
+    /** what was done, counted */
+    stats: (): Stats => stats,
     /** the book as a page changed it, kept and told to the others (`from`: the page that changed it) */
     setBook: (book: Book, from?: string) => {
       const has = new Set(book.pages.map((page) => page.id));
@@ -142,7 +163,7 @@ export const createService = async (host: ServiceHost) => {
       else keep(book, from);
     },
     /** once the book is on disk */
-    saved: () => bookFile.saved(),
+    saved: () => Promise.all([bookFile.saved(), statsFile.saved()]).then(() => {}),
   };
 };
 
