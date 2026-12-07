@@ -126,6 +126,10 @@ export const kociukscanRoutes = (data: string, fontPath: string): Route[] => {
     if (name === "setBook" && !pagesNumbered(Array.isArray(args) ? args[0] : null)) {
       return answer(response, 400, {error: "a book's pages, each with a whole number as its id"});
     }
+    // the format becomes the export's file name (Book.<format>): one of the formats, never a path out of exports/
+    if (name === "exportBook" && !(Array.isArray(args) && Object.hasOwn(exportTypes, args[0]))) {
+      return answer(response, 400, {error: "pdf or djvu"});
+    }
     const endpoint = (await service)[name as (typeof callable)[number]] as (...args: unknown[]) => unknown;
     const value = await endpoint(...(Array.isArray(args) ? args : []));
     if (name === "exportBook" && value) {

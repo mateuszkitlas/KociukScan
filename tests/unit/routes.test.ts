@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import {createServer} from "node:http";
 import type {AddressInfo} from "node:net";
-import {mkdtempSync, rmSync} from "node:fs";
+import {existsSync, mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {Readable, Writable} from "node:stream";
@@ -63,7 +63,7 @@ test("a book's pages are numbered, a body past its limit stops, an image known b
   assert.equal(imageType(Buffer.from("not an image", "latin1")), undefined);
 });
 
-test("only the service's callable endpoints, by POST; a book whose pages are not numbered refused", async () => {
+test("only the service's callable endpoints, by POST; a book whose pages are not numbered, a format not one, refused", async () => {
   assert.equal((await fetch(`${base}/api/call/init`)).status, 405);
   assert.equal((await call("importFiles", [["/etc/passwd"]])).status, 404);
   assert.equal((await call("setBook", [{pages: [{id: "../../x"}]}])).status, 400);
@@ -88,4 +88,8 @@ test("an image imported: a page of the book, its image served; another path not"
   assert.equal((await fetch(`${base}/api/pages/999999.png`)).status, 404);
   assert.equal((await fetch(`${base}/api/pages/..%2Fbook.json`)).status, 404);
   assert.equal((await fetch(`${base}/api/exports/..%2Fbook%2Fbook.json`)).status, 404);
+  // a book with a page, so only the format refuses it: Book.<format> written outside exports/ otherwise
+  assert.equal((await call("exportBook", ["pdf/../../outside"])).status, 400);
+  assert.equal((await call("exportBook", ["toString"])).status, 400);
+  assert.equal(existsSync(join(dir, "outside")), false);
 });
