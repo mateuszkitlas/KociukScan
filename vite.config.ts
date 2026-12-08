@@ -13,7 +13,7 @@
 import {isAbsolute, join} from "node:path";
 import {defineConfig, type Plugin, type UserConfig} from "vite";
 import react from "@vitejs/plugin-react";
-import {apiPlugin, errorsRoute, suggestionsRoute, versionRoute} from "./kit/server/api.ts";
+import {apiPlugin, errorsRoute, suggestionsRoute, usageRoute, versionRoute} from "./kit/server/api.ts";
 import {appPlugin, globEscaped} from "./kit/server/app.ts";
 import {kociukscanRoutes} from "./src/server/routes.ts";
 import {usersOf} from "./kit/server/users.ts";
@@ -65,6 +65,7 @@ export default defineConfig(({command, mode}) => {
             errorsRoute(data),
             suggestionsRoute(data),
             ...users.routes,
+            usageRoute(data),
             versionRoute(),
           ];
         }),

@@ -6,7 +6,9 @@ import {createRoot} from "react-dom/client";
 import {installDevReload} from "../../kit/client/devReload.ts";
 import {installErrorReporting} from "../../kit/client/errors.ts";
 import {installLayout} from "../../kit/client/layout.ts";
+import {appKey} from "../../kit/client/server.ts";
 import {installTraffic} from "../../kit/client/traffic.ts";
+import {startUsage} from "../../kit/client/usage.ts";
 import {App} from "./App.tsx";
 import {backend, connect} from "./backend.ts";
 import {view} from "./view.ts";
@@ -40,6 +42,8 @@ if (backend().kind === "web") {
   installDevReload();
   // what the page fetches from the computer counted (the main menu's Traffic…)
   installTraffic();
+  // how the interface is used, for deciding what to change (`pnpm usage`)
+  startUsage({storageKey: appKey("usage", "kociukscan")});
 }
 
 draw(<App key="ready" {...props} />);
