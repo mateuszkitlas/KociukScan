@@ -7,7 +7,6 @@ import {installDevReload} from "../../kit/client/devReload.ts";
 import {installErrorReporting} from "../../kit/client/errors.ts";
 import {installLayout} from "../../kit/client/layout.ts";
 import {installTraffic} from "../../kit/client/traffic.ts";
-import {isPhone} from "../../kit/ui/device.ts";
 import {App} from "./App.tsx";
 import {backend, connect} from "./backend.ts";
 import {view} from "./view.ts";
@@ -17,8 +16,8 @@ import "./global.css";
 for (const type of ["dragover", "drop"]) window.addEventListener(type, (event) => event.preventDefault());
 
 // drawn as this device has it: the interface's size (the main menu's View, Ctrl+wheel), a phone's layout and corners;
-// on a phone everything 1.4 times the computer's, as the user wants, the menu's size multiplying that
-installLayout(view, {base: () => (isPhone() ? 1.4 : 1)});
+// a phone's bigger size is the kit's, as every app's
+installLayout(view);
 
 // the toolbar and an empty book drawn at once, inert, so the first paint does not wait for the book
 const root = createRoot(document.getElementById("root")!);
