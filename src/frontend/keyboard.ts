@@ -13,9 +13,11 @@ const taken = (event: KeyboardEvent) =>
   document.querySelector('[role="dialog"][aria-modal="true"]') !== null;
 
 /** Keyboard shortcuts listed in the README. Holding an arrow repeats it; D and Delete do not. */
-export const useKeyboardShortcuts = ({state, set}: StatePair) => {
+/** `off`: no key heard (while the book loads) */
+export const useKeyboardShortcuts = ({state, set}: StatePair, off = false) => {
   const latest = useLatest(state);
   useEffect(() => {
+    if (off) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (taken(event)) return;
       const {code, shiftKey, ctrlKey, repeat} = event;
@@ -51,5 +53,5 @@ export const useKeyboardShortcuts = ({state, set}: StatePair) => {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [set, latest]);
+  }, [set, latest, off]);
 };

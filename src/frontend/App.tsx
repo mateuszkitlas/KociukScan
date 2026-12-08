@@ -61,10 +61,12 @@ const AppStatusBar = ({state, narrow}: StatePair & {narrow: boolean}) => {
 };
 
 /** files dragged over the window (shown) and dropped on it: imported, as the toolbar's Import does */
-const useFileDrop = ({state, set}: StatePair) => {
+/** `off`: no drop taken (while the book loads, an import would start into a book not there yet) */
+const useFileDrop = ({state, set}: StatePair, off = false) => {
   const [over, setOver] = useState(false);
   const idle = useLatest(state.kind === "nothing");
   useEffect(() => {
+    if (off) return;
     const files = (event: DragEvent) => event.dataTransfer?.types.includes("Files") ?? false;
     const onOver = (event: DragEvent) => {
       if (!files(event)) return;
@@ -87,7 +89,7 @@ const useFileDrop = ({state, set}: StatePair) => {
       window.removeEventListener("dragleave", onLeave);
       window.removeEventListener("drop", onDrop);
     };
-  }, [set, idle]);
+  }, [set, idle, off]);
   return over;
 };
 
@@ -129,8 +131,8 @@ export const App = ({loading, ...props}: InitProps & {loading?: boolean}) => {
   const statePair = {state, set};
   useEffect(() => (loading ? undefined : registerRendererEndpoints(set, props.book)), [loading, set, props.book]);
   useBookSync(state.book, set, loading);
-  useKeyboardShortcuts(statePair);
-  const dropping = useFileDrop(statePair);
+  useKeyboardShortcuts(statePair, loading);
+  const dropping = useFileDrop(statePair, loading);
   const narrow = useNarrow();
   const [settingsWidth, setSettingsWidth] = usePref("settings width", SETTINGS_WIDTH.initial, (kept) =>
     typeof kept === "number" ? clampWidth(kept) : undefined,

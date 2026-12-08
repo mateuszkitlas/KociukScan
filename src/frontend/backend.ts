@@ -38,13 +38,14 @@ export interface Backend {
 /** a path on this computer as an address the page can load */
 const fileUrl = (path: string) => `file://${path.split("/").map(encodeURIComponent).join("/")}`;
 
-const electronBackend = (bridge: Bridge, tmpPath: string): Backend => ({
+/** `tmpPath()`: init's answer, asked only once it has come; the backend is set before, so the page can be drawn while it loads */
+const electronBackend = (bridge: Bridge, tmpPath: () => string): Backend => ({
   kind: "electron",
   invoke: bridge.invoke,
   on: bridge.on,
   onReconnect: () => () => undefined,
-  pageUrl: (id) => fileUrl(idToPng(tmpPath, id)),
-  thumbUrl: (id) => fileUrl(idToThumbnail(tmpPath, id)),
+  pageUrl: (id) => fileUrl(idToPng(tmpPath(), id)),
+  thumbUrl: (id) => fileUrl(idToThumbnail(tmpPath(), id)),
   importFiles: async (files, from = "file") => {
     if (!files.length) return [];
     // files on this computer (picked, dropped) are read where they are, all in one import
@@ -134,9 +135,13 @@ export const backend = () => {
 export const connect = async () => {
   const bridge = window.kociukscan;
   if (bridge) {
-    const props = (await bridge.invoke("init")) as InitProps;
-    current = electronBackend(bridge, props.tmpPath);
-    return props;
+    const came: {props?: InitProps} = {};
+    current = electronBackend(bridge, () => {
+      if (!came.props) throw new Error("Not connected yet");
+      return came.props.tmpPath;
+    });
+    came.props = (await bridge.invoke("init")) as InitProps;
+    return came.props;
   }
   watchServer(); // the server checked to be this app's (kit/client/server.ts) before any call
   current = webBackend();
