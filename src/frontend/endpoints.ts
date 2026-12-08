@@ -32,8 +32,9 @@ const takeBook = (set: SetState, book: Book) => {
 };
 
 /** sends the book whenever this page changes it */
-export const useBookSync = (book: Book, set: SetState) =>
+export const useBookSync = (book: Book, set: SetState, paused?: boolean) =>
   useEffect(() => {
+    if (paused) return;
     const json = JSON.stringify(book);
     if (json === synced) return;
     synced = json;
@@ -41,7 +42,7 @@ export const useBookSync = (book: Book, set: SetState) =>
     set.invoke("setBook", book, clientId).catch((e: unknown) => {
       if (!(e instanceof ToldError)) throw e;
     });
-  }, [book, set]);
+  }, [book, set, paused]);
 
 const endpoints = (set: SetState) =>
   ({

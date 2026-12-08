@@ -123,11 +123,12 @@ const PhoneBody = (statePair: StatePair) => {
   );
 };
 
-export const App = (props: InitProps) => {
+/** `loading`: drawn before the service's book has come, an empty one in its place, neither heard nor sent */
+export const App = ({loading, ...props}: InitProps & {loading?: boolean}) => {
   const [state, set] = useKociukState(props);
   const statePair = {state, set};
-  useEffect(() => registerRendererEndpoints(set, props.book), [set, props.book]);
-  useBookSync(state.book, set);
+  useEffect(() => (loading ? undefined : registerRendererEndpoints(set, props.book)), [loading, set, props.book]);
+  useBookSync(state.book, set, loading);
   useKeyboardShortcuts(statePair);
   const dropping = useFileDrop(statePair);
   const narrow = useNarrow();
