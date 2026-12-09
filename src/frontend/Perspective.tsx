@@ -12,7 +12,7 @@ import {convex, type Point, type Quad} from "../../kit/ui/perspective.ts";
 import {moveCorner, nearestCorner, quadOf, quadPixels, sameQuad, WHOLE} from "../../kit/ui/photoEdit.ts";
 import {straightened} from "../native/logic.ts";
 import type {FullPage} from "../native/types.ts";
-import {backend} from "./backend.ts";
+import {pageImageUrls} from "./backend.ts";
 import type {StatePair} from "./state.ts";
 import {useSize} from "../../kit/ui/photoEditorParts.ts";
 import styles from "./Perspective.module.css";
@@ -37,6 +37,7 @@ export const PerspectiveCorners = ({set, page}: StatePair & {page: FullPage}) =>
   const {width, height} = page.original;
   const scale = Math.max(0, Math.min((room.width - 2 * PAD) / width, (room.height - 2 * PAD) / height));
   const shown = {width: width * scale, height: height * scale};
+  const image = pageImageUrls({id: page.id, original: page.original}, scale * devicePixelRatio);
   const crossed = !convex(quad);
   const changed = !sameQuad(quad, first);
 
@@ -115,7 +116,17 @@ export const PerspectiveCorners = ({set, page}: StatePair & {page: FullPage}) =>
               height: shown.height,
             }}
           >
-            <img className={styles.image} src={backend().pageUrl(page.id)} alt="" draggable={false} />
+            <img
+              className={styles.image}
+              src={image.src}
+              onError={(e) => {
+                if (image.fallbackSrc && e.currentTarget.getAttribute("src") !== image.fallbackSrc) {
+                  e.currentTarget.src = image.fallbackSrc;
+                }
+              }}
+              alt=""
+              draggable={false}
+            />
             <div
               className={styles.corners}
               style={{["--grip" as string]: `${narrow ? GRIP_TOUCH : GRIP}px`}}

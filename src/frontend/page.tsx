@@ -4,7 +4,7 @@ import {useRef} from "react";
 import {getPixelsByAngle, scaleByPage} from "../native/logic.ts";
 import {imageSize, mergeColor, type FullPage} from "../native/types.ts";
 import {calcScale, pick} from "../native/utils.ts";
-import {backend} from "./backend.ts";
+import {pageImageUrls} from "./backend.ts";
 import {Image} from "./Image.tsx";
 import {PerspectiveCorners} from "./Perspective.tsx";
 import {ResizableDragger} from "./ResizableDragger.tsx";
@@ -29,7 +29,7 @@ const MoveResize = ({
   return (
     <>
       <Image
-        src={backend().pageUrl(page.id)}
+        {...pageImageUrls(page, sbp * zoom * devicePixelRatio)}
         scale={sbp * zoom}
         contrast={mergeColor(page, state.book).contrast}
         rotate={page.props.rotate}

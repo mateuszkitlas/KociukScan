@@ -5,9 +5,10 @@ import {download} from "../../kit/client/download.ts";
 import {apiUrl, appHeaders, appName, serverReady, watchServer} from "../../kit/client/server.ts";
 import type {MainEndpoints} from "../backend/endpoints.ts";
 import type {Bridge} from "../backend/preload.ts";
+import {viewFits} from "../native/logic.ts";
 import type {ImportSource} from "../native/stats.ts";
 import type {ExportResult, Page} from "../native/types.ts";
-import {genInvoke, idToPng, idToThumbnail, toError} from "../native/utils.ts";
+import {genInvoke, idToPng, idToThumbnail, idToView, toError} from "../native/utils.ts";
 
 declare global {
   interface Window {
@@ -26,8 +27,9 @@ export interface Backend {
   on: (channel: string, listener: Listener) => () => void;
   /** called when the server is reached again after it was not (a phone's page in the background): ask what it missed */
   onReconnect: (listener: () => void) => () => void;
-  /** a page's image, and its thumbnail */
+  /** a page's image, its copy for the screen (src/backend/pages.ts), and its thumbnail */
   pageUrl: (id: number) => string;
+  viewUrl: (id: number) => string;
   thumbUrl: (id: number) => string;
   /** files picked, dropped or photographed, their pages imported (each told as it comes); the pages that came */
   importFiles: (files: File[], from?: ImportSource) => Promise<Page[]>;
@@ -45,6 +47,7 @@ const electronBackend = (bridge: Bridge, tmpPath: () => string): Backend => ({
   on: bridge.on,
   onReconnect: () => () => undefined,
   pageUrl: (id) => fileUrl(idToPng(tmpPath(), id)),
+  viewUrl: (id) => fileUrl(idToView(tmpPath(), id)),
   thumbUrl: (id) => fileUrl(idToThumbnail(tmpPath(), id)),
   importFiles: async (files, from = "file") => {
     if (!files.length) return [];
@@ -109,6 +112,7 @@ const webBackend = (): Backend => {
       return () => void reconnects.delete(listener);
     },
     pageUrl: (id) => apiUrl(`/api/pages/${id}.png`),
+    viewUrl: (id) => apiUrl(`/api/pages/${id}.view.jpg`),
     thumbUrl: (id) => apiUrl(`/api/pages/${id}.thumb.jpg`),
     importFiles: async (files, from = "file") => {
       const pages: Page[] = [];
@@ -131,6 +135,14 @@ export const backend = () => {
   return current;
 };
 
+/**
+ * a page's image shown at `shown` device pixels per pixel of it as worked on (straightened, else as it came): its copy
+ * for the screen when that is as sharp, then the image itself in case the copy is not made yet; else the image
+ */
+export const pageImageUrls = (page: Pick<Page, "id" | "original" | "perspective">, shown: number) =>
+  viewFits(page, shown)
+    ? {src: backend().viewUrl(page.id), fallbackSrc: backend().pageUrl(page.id)}
+    : {src: backend().pageUrl(page.id)};
 /** finds the backend, and the book as it is there */
 export const connect = async () => {
   const bridge = window.kociukscan;

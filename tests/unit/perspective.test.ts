@@ -8,7 +8,16 @@ import {after, test} from "node:test";
 import sharp from "sharp";
 import {mapPoint, type Quad} from "../../kit/ui/perspective.ts";
 import {renderPage} from "../../src/backend/pages.ts";
-import {perspectiveCss, processPages, scaleByPage, straightened} from "../../src/native/logic.ts";
+import {
+  perspectiveCss,
+  processPages,
+  scaleByPage,
+  straightened,
+  stretchOf,
+  VIEW_SIDE,
+  viewFits,
+  viewScale,
+} from "../../src/native/logic.ts";
 import {imageSize, type Book} from "../../src/native/types.ts";
 import {idToPng} from "../../src/native/utils.ts";
 
@@ -78,6 +87,40 @@ test("the CSS matrix takes the quadrilateral's corners to the rectangle's", () =
     assert.ok(Math.abs(to.x - corners[i][0]) < 1e-6 && Math.abs(to.y - corners[i][1]) < 1e-6, `corner ${i}`);
   });
   assert.equal(perspectiveCss({...perspective, quad: quad(0, 0, 0, 0)}, original), undefined);
+});
+
+test("the copy for the screen: a camera's photo shown on a phone takes it, shown larger than it the image itself", () => {
+  const original = {width: 3472, height: 4096};
+  assert.equal(viewScale(original), VIEW_SIDE / 4096);
+  assert.equal(viewScale({width: 800, height: 600}), 1);
+  // a phone: the page 576 CSS px wide at 1.875 device px each
+  assert.equal(viewFits({original}, (576 * 1.875) / original.width), true);
+  // a page shown larger than its copy is: its own pixels
+  assert.equal(viewFits({original}, 0.6), false);
+  // an image no larger than the copy: the copy is the image, always enough
+  assert.equal(viewFits({original: {width: 1000, height: 800}}, 1), true);
+});
+
+test("a straightened page is stretched where its quadrilateral is narrowest, and its copy is judged so", () => {
+  const original = {width: 1000, height: 1000};
+  // a rectangle half the image: nothing stretched
+  const half = straightened(quad(0, 0, 0.5, 1), original)!;
+  assert.ok(Math.abs(stretchOf(half, original) - 1) < 1e-9);
+  // its top 600 px long, its bottom 1000: its top stretched more than the rectangle's width / 600
+  const tilted: Quad = [
+    {x: 0.2, y: 0},
+    {x: 0.8, y: 0},
+    {x: 1, y: 1},
+    {x: 0, y: 1},
+  ];
+  const perspective = straightened(tilted, original)!;
+  const stretch = stretchOf(perspective, original);
+  assert.ok(stretch > perspective.width / 600, `${stretch}`);
+  assert.ok(stretch < 3, `${stretch}`);
+  const big = {width: 4000, height: 4000};
+  const shown = viewScale(big) / 1.2;
+  assert.equal(viewFits({original: big}, shown), true);
+  assert.equal(viewFits({original: big, perspective: straightened(tilted, big)!}, shown), false);
 });
 
 test("the export draws the quadrilateral as the page: a half of the image straightened is that half; grey stays grey", async () => {

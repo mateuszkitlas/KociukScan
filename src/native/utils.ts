@@ -36,6 +36,7 @@ export const validIndex = (arr: unknown[], index: number) =>
 
 export const idToPng = (tmpPath: string, id: number) => `${tmpPath}/${id}.png`;
 export const idToThumbnail = (tmpPath: string, id: number) => `${tmpPath}/${id}.thumb.jpg`;
+export const idToView = (tmpPath: string, id: number) => `${tmpPath}/${id}.view.jpg`;
 
 export const sleep = (seconds: number) => new Promise((resolve) => setTimeout(resolve, 1000 * seconds));
 

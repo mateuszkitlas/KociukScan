@@ -85,6 +85,12 @@ test("an image imported: a page of the book, its image served; another path not"
   assert.equal(page.status, 200);
   assert.match(page.headers.get("content-type") ?? "", /^image\//);
   assert.match(page.headers.get("cache-control") ?? "", /immutable/);
+  // its copy for the screen, a JPEG the page shows when it is as sharp as the image would be
+  const view = await fetch(`${base}/api/pages/${pages[0].id}.view.jpg`);
+  assert.equal(view.status, 200);
+  assert.equal(view.headers.get("content-type"), "image/jpeg");
+  const {width, height} = await sharp(Buffer.from(await view.arrayBuffer())).metadata();
+  assert.deepEqual({width, height}, {width: 40, height: 60});
   assert.equal((await fetch(`${base}/api/pages/999999.png`)).status, 404);
   assert.equal((await fetch(`${base}/api/pages/..%2Fbook.json`)).status, 404);
   assert.equal((await fetch(`${base}/api/exports/..%2Fbook%2Fbook.json`)).status, 404);

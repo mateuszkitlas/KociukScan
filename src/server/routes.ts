@@ -6,7 +6,8 @@
 //                                              scanners, exporting, the book)
 //   GET  /api/events                        → server-sent events, each {channel, args}: what the service tells the
 //                                              pages (pages added, the book changed elsewhere, progress)
-//   GET  /api/pages/<id>.png | <id>.thumb.jpg → a page's image, its thumbnail (kept for good: they never change)
+//   GET  /api/pages/<id>.png | .view.jpg | .thumb.jpg → a page's image, its copy for the screen, its thumbnail
+//                                              (kept for good: they never change)
 //   POST /api/import?name=<file name>[&from=camera] ← the file → {value}: written to disk as it comes, then its pages imported
 //                                              (a PDF, a DjVu, an image: a phone's camera's photo too); how many
 //   GET  /api/exports/<file>                → the book last exported, downloaded
@@ -156,7 +157,7 @@ export const kociukscanRoutes = (data: string, fontPath: string): Route[] => {
   };
 
   const pages: Route = async (request, response, url) => {
-    const file = url.pathname.match(/^\/api\/pages\/(\d+(?:\.thumb\.jpg|\.png))$/)?.[1];
+    const file = url.pathname.match(/^\/api\/pages\/(\d+(?:\.thumb\.jpg|\.view\.jpg|\.png))$/)?.[1];
     if (!file) return false;
     await service; // its folder made
     return sendFile(response, join(dataPath, file), {"Cache-Control": "public, max-age=31536000, immutable"});

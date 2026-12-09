@@ -12,7 +12,7 @@ import {genBroadcast, sleep, toError} from "../native/utils.ts";
 import {exportBook} from "./export.ts";
 import {jsonFile} from "./files.ts";
 import {importFiles} from "./import.ts";
-import {createMissingThumbnails, savePage} from "./pages.ts";
+import {createMissingCopies, savePage} from "./pages.ts";
 
 export interface ServiceHost {
   /** where the book (book.json) and its pages' images are kept */
@@ -45,9 +45,7 @@ export const createService = async (host: ServiceHost) => {
     stats = count(stats, add);
     statsFile.save(stats);
   };
-  createMissingThumbnails(dataPath, state.book.pages).catch((e) =>
-    console.error("Could not create missing thumbnails", e),
-  );
+  createMissingCopies(dataPath, state.book.pages).catch((e) => console.error("Could not create missing copies", e));
 
   /** an image from the computer's scanner, and the resolution it was scanned at */
   const scan = async (device?: string) => {
