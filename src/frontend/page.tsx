@@ -9,7 +9,7 @@ import {Image} from "./Image.tsx";
 import {PerspectiveCorners} from "./Perspective.tsx";
 import {ResizableDragger} from "./ResizableDragger.tsx";
 import type {StatePair} from "./state.ts";
-import {useSize} from "./useSize.ts";
+import {useSize} from "../../kit/ui/photoEditorParts.ts";
 import styles from "./page.module.css";
 
 const MoveResize = ({

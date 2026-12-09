@@ -14,7 +14,7 @@ import {straightened} from "../native/logic.ts";
 import type {FullPage} from "../native/types.ts";
 import {backend} from "./backend.ts";
 import type {StatePair} from "./state.ts";
-import {useSize} from "./useSize.ts";
+import {useSize} from "../../kit/ui/photoEditorParts.ts";
 import styles from "./Perspective.module.css";
 
 /** room round the image, so that a corner at its edge is taken whole (px) */
