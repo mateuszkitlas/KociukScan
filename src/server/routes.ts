@@ -49,9 +49,12 @@ export const pagesNumbered = (book: unknown): boolean => {
   );
 };
 
-/** a scanner's name as SANE or WIA give it (scanner-to-buffer puts it in a PowerShell script's quotes on Windows) */
+/** a scanner's name as SANE or WIA give it: scanner-to-buffer puts it in a PowerShell script's double quotes on
+ * Windows, and PowerShell reads the typographic “ ” „ as those quotes too */
 export const deviceNamed = (device: unknown): boolean =>
-  device === undefined || device === null || (typeof device === "string" && !/["`$\p{Cc}]/u.test(device));
+  device === undefined ||
+  device === null ||
+  (typeof device === "string" && !/["\u201c\u201d\u201e`$\p{Cc}]/u.test(device));
 
 /** passes the bytes on, failing past `limit` (a body that would fill the disk) */
 export const capped = (limit: number) => {

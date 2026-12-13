@@ -52,6 +52,7 @@ test("a book's pages are numbered, a body past its limit stops, an image known b
   assert.equal(deviceNamed("airscan:e0:Canon TS5300 series"), true);
   assert.equal(deviceNamed("hpaio:/usb/Deskjet?serial=X1"), true);
   assert.equal(deviceNamed('x" ; Remove-Item C:\\ ; "'), false);
+  for (const quote of ["\u201c", "\u201d", "\u201e"]) assert.equal(deviceNamed(`x${quote} ; calc ; ${quote}`), false);
   assert.equal(deviceNamed("$(calc)"), false);
   assert.equal(deviceNamed("a\nb"), false);
   assert.equal(deviceNamed(5), false);
