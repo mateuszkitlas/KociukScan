@@ -49,6 +49,10 @@ export const pagesNumbered = (book: unknown): boolean => {
   );
 };
 
+/** a scanner's name as SANE or WIA give it (scanner-to-buffer puts it in a PowerShell script's quotes on Windows) */
+export const deviceNamed = (device: unknown): boolean =>
+  device === undefined || device === null || (typeof device === "string" && !/["`$\p{Cc}]/u.test(device));
+
 /** passes the bytes on, failing past `limit` (a body that would fill the disk) */
 export const capped = (limit: number) => {
   let size = 0;
@@ -131,6 +135,9 @@ export const kociukscanRoutes = (data: string, fontPath: string): Route[] => {
     // the format becomes the export's file name (Book.<format>): one of the formats, never a path out of exports/
     if (name === "exportBook" && !(Array.isArray(args) && Object.hasOwn(exportTypes, args[0]))) {
       return answer(response, 400, {error: "pdf or djvu"});
+    }
+    if ((name === "scanOne" || name === "scanMany") && !deviceNamed(Array.isArray(args) ? args[0] : undefined)) {
+      return answer(response, 400, {error: "a scanner's name"});
     }
     const endpoint = (await service)[name as (typeof callable)[number]] as (...args: unknown[]) => unknown;
     const value = await endpoint(...(Array.isArray(args) ? args : []));

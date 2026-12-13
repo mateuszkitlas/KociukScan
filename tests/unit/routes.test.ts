@@ -11,7 +11,7 @@ import {pipeline} from "node:stream/promises";
 import {after, before, test} from "node:test";
 import sharp from "sharp";
 import {apiHandler} from "../../kit/server/api.ts";
-import {capped, imageType, kociukscanRoutes, pagesNumbered} from "../../src/server/routes.ts";
+import {capped, deviceNamed, imageType, kociukscanRoutes, pagesNumbered} from "../../src/server/routes.ts";
 
 let base = "";
 let close = () => {};
@@ -47,6 +47,14 @@ test("a book's pages are numbered, a body past its limit stops, an image known b
   assert.equal(pagesNumbered({pages: [{id: -1}]}), false);
   assert.equal(pagesNumbered({pages: [{id: 1.5}]}), false);
   assert.equal(pagesNumbered(null), false);
+
+  assert.equal(deviceNamed(undefined), true);
+  assert.equal(deviceNamed("airscan:e0:Canon TS5300 series"), true);
+  assert.equal(deviceNamed("hpaio:/usb/Deskjet?serial=X1"), true);
+  assert.equal(deviceNamed('x" ; Remove-Item C:\\ ; "'), false);
+  assert.equal(deviceNamed("$(calc)"), false);
+  assert.equal(deviceNamed("a\nb"), false);
+  assert.equal(deviceNamed(5), false);
 
   await assert.rejects(
     pipeline(
