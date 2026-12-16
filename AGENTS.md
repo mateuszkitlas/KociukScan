@@ -10,8 +10,9 @@ nothing of anyone's scans or data in it (app-kit is private, so only the submodu
 
 The user's phone runs Firefox for Android: no ImageCapture, so a camera's photo is a frame of the stream, and Firefox
 cuts the stream to the ideal size asked; hence `ASKED` (src/frontend/cameras.ts): the camera's full resolution, as
-the user wants. Still to do: the texts in English, Polish, Ukrainian, Belarusian (`src/i18n/{pl,uk,be}.ts`, the kit's
-`languageItem` in the main menu), asked for every app.
+the user wants. Still to do: the texts in English and Polish only (`src/i18n/pl.ts`; no Ukrainian or Belarusian
+here, the user's choice), chosen in the main menu by a Language item of the app's own listing just these two (the
+kit's `languageItem` lists all four).
 
 ## Finding things
 
