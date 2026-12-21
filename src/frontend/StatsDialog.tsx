@@ -4,7 +4,8 @@ import {useEffect, useState} from "react";
 import {formatTime} from "../../kit/client/format.ts";
 import {Dialog} from "../../kit/ui/Dialog.tsx";
 import {dayKey, lastDays, type Stats, type Tally} from "../native/stats.ts";
-import {backend} from "./backend.ts";
+import {run} from "./actions.ts";
+import {invoke} from "./backend.ts";
 import styles from "./StatsDialog.module.css";
 
 const ROWS: [string, (tally: Tally) => string][] = [
@@ -21,10 +22,7 @@ export const StatsDialog = ({onClose}: {onClose: () => void}) => {
   const [stats, setStats] = useState<Stats>();
   const [error, setError] = useState<string>();
   useEffect(() => {
-    backend()
-      .invoke("stats")
-      .then((value) => setStats(value as Stats))
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+    run(invoke(setError)("stats").then(setStats));
   }, []);
   const spans: [string, Tally][] = stats
     ? [

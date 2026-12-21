@@ -8,7 +8,7 @@ import {basename, extname, join} from "node:path";
 import sharp from "sharp";
 import type {Page} from "../native/types.ts";
 import {idToPng, idToThumbnail, idToView} from "../native/utils.ts";
-import {savePage} from "./pages.ts";
+import {ownDpi, savePage} from "./pages.ts";
 import {findTools, runTool} from "./tools.ts";
 import {inOrder} from "./work.ts";
 
@@ -35,6 +35,9 @@ export const importFormats = {
 };
 
 type Kind = keyof typeof importFormats;
+
+/** a sent file's kind, all that is used of its name (none: a photo's) */
+export const extensionOf = (name: string) => name.match(/\.([a-z0-9]{1,5})$/i)?.[1]?.toLowerCase() ?? "jpg";
 
 const kindOf = (path: string): Kind => {
   const extension = extname(path).slice(1).toLowerCase();
@@ -165,8 +168,7 @@ const imageSource = (path: string): Source => ({
     const {format, density} = await sharp(image).metadata();
     return {
       image: SHOWN.includes(format ?? "") ? image : await asPng(image),
-      // its own resolution, unless it is a camera's 72 (or none): then the book's, when it is exported
-      dpi: density && density >= 100 ? Math.round(density) : undefined,
+      dpi: ownDpi(density),
     };
   },
 });

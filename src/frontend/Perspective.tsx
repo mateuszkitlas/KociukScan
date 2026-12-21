@@ -13,6 +13,7 @@ import {moveCorner, nearestCorner, quadOf, quadPixels, sameQuad, WHOLE} from "..
 import {straightened} from "../native/logic.ts";
 import type {FullPage} from "../native/types.ts";
 import {pageImageUrls} from "./backend.ts";
+import {Picture} from "./Image.tsx";
 import type {StatePair} from "./state.ts";
 import {useSize} from "../../kit/ui/photoEditorParts.ts";
 import styles from "./Perspective.module.css";
@@ -116,17 +117,7 @@ export const PerspectiveCorners = ({set, page}: StatePair & {page: FullPage}) =>
               height: shown.height,
             }}
           >
-            <img
-              className={styles.image}
-              src={image.src}
-              onError={(e) => {
-                if (image.fallbackSrc && e.currentTarget.getAttribute("src") !== image.fallbackSrc) {
-                  e.currentTarget.src = image.fallbackSrc;
-                }
-              }}
-              alt=""
-              draggable={false}
-            />
+            <Picture className={styles.image} {...image} />
             <div
               className={styles.corners}
               style={{["--grip" as string]: `${narrow ? GRIP_TOUCH : GRIP}px`}}

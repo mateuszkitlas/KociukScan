@@ -143,6 +143,7 @@ export const pageImageUrls = (page: Pick<Page, "id" | "original" | "perspective"
   viewFits(page, shown)
     ? {src: backend().viewUrl(page.id), fallbackSrc: backend().pageUrl(page.id)}
     : {src: backend().pageUrl(page.id)};
+
 /** finds the backend, and the book as it is there */
 export const connect = async () => {
   const bridge = window.kociukscan;

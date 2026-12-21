@@ -1,9 +1,22 @@
 // A page's image as the page shows it (`Image`): straightened (its perspective: the image drawn onto the rectangle by
 // a CSS matrix, what is outside its quadrilateral cut off), turned, scaled and its contrast changed by CSS, placed so
 // its crop frame falls where it should; another address tried when it does not load (a thumbnail not made yet).
-import type {CSSProperties} from "react";
+import type {ComponentProps, CSSProperties} from "react";
 import {getPixelsByAngle, perspectiveCss} from "../native/logic.ts";
 import type {Perspective} from "../native/types.ts";
+
+/** an `img`, `fallbackSrc` shown when `src` fails to load (a copy not made yet) */
+export const Picture = ({fallbackSrc, ...props}: ComponentProps<"img"> & {fallbackSrc?: string}) => (
+  <img
+    onError={(e) => {
+      const img = e.currentTarget;
+      if (fallbackSrc && img.getAttribute("src") !== fallbackSrc) img.src = fallbackSrc;
+    }}
+    alt=""
+    draggable={false}
+    {...props}
+  />
+);
 
 export const Image = (props: {
   rotate: number;
@@ -41,19 +54,7 @@ export const Image = (props: {
   };
   const straight = props.perspective && perspectiveCss(props.perspective, props);
   const image = (style: CSSProperties) => (
-    <img
-      src={props.src}
-      onError={(e) => {
-        const img = e.currentTarget;
-        if (props.fallbackSrc && img.getAttribute("src") !== props.fallbackSrc) {
-          img.src = props.fallbackSrc;
-        }
-      }}
-      loading={props.lazy ? "lazy" : undefined}
-      alt=""
-      style={style}
-      draggable={false}
-    />
+    <Picture src={props.src} fallbackSrc={props.fallbackSrc} loading={props.lazy ? "lazy" : undefined} style={style} />
   );
   if (!straight) return image(placed);
   return (

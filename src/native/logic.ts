@@ -3,7 +3,7 @@
 // contrast), the box a turned page takes (`getPixelsByAngle`), a page straightened (`straightened`; drawn so by
 // CSS: `perspectiveCss`), and whether its smaller copy for the screen is as sharp as it is shown (`viewFits`).
 import {homography, straightSize, type Point, type Quad} from "../../kit/ui/perspective.ts";
-import {quadPixels} from "../../kit/ui/photoEdit.ts";
+import {quadOf, quadPixels, sameQuad, WHOLE} from "../../kit/ui/photoEdit.ts";
 import {imageSize, mergeColor, type Book, type Page, type Perspective} from "./types.ts";
 import {fullPages} from "./state.ts";
 
@@ -20,18 +20,17 @@ export const VIEW_SIDE = 2048;
 export const viewScale = ({width, height}: {width: number; height: number}) =>
   Math.min(1, VIEW_SIDE / Math.max(width, height));
 
+/** the homography taking a page's quadrilateral (px of its image) onto its rectangle; none with three corners on a line */
+const toRectangle = ({quad, width, height}: Perspective, original: {width: number; height: number}) =>
+  homography(quadPixels(quad, original.width, original.height), quadOf({x: 0, y: 0, w: width, h: height}));
+
 /**
  * how much a straightened page's image is stretched at the most (the rectangle's pixels per pixel of the image as it
  * came): the homography's largest local scale, looked for over a grid of the quadrilateral's points
  */
-export const stretchOf = ({quad, width, height}: Perspective, original: {width: number; height: number}) => {
-  const corners = quadPixels(quad, original.width, original.height);
-  const h = homography(corners, [
-    {x: 0, y: 0},
-    {x: width, y: 0},
-    {x: width, y: height},
-    {x: 0, y: height},
-  ]);
+export const stretchOf = (perspective: Perspective, original: {width: number; height: number}) => {
+  const corners = quadPixels(perspective.quad, original.width, original.height);
+  const h = toRectangle(perspective, original);
   if (!h) return Infinity;
   const [a, b, c, d, e, f, g, k, i] = h;
   const lerp = (p: Point, q: Point, t: number) => ({x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t});
@@ -116,8 +115,7 @@ export const getPixelsByAngle = (x: number, y: number, width: number, height: nu
  * straighten)
  */
 export const straightened = (quad: Quad, original: {width: number; height: number}): Perspective | undefined => {
-  const whole = quad.every(({x, y}, i) => Math.abs(x - [0, 1, 1, 0][i]) < 1e-6 && Math.abs(y - [0, 0, 1, 1][i]) < 1e-6);
-  if (whole) return undefined;
+  if (sameQuad(quad, quadOf(WHOLE))) return undefined;
   return {quad, ...straightSize(quadPixels(quad, original.width, original.height), original)};
 };
 
@@ -126,13 +124,8 @@ export const straightened = (quad: Quad, original: {width: number; height: numbe
  * its quadrilateral onto the rectangle (a homography as a 4×4 matrix: x and y as the 3×3, z left alone); none when it
  * cannot be (three corners on a line)
  */
-export const perspectiveCss = ({quad, width, height}: Perspective, original: {width: number; height: number}) => {
-  const h = homography(quadPixels(quad, original.width, original.height), [
-    {x: 0, y: 0},
-    {x: width, y: 0},
-    {x: width, y: height},
-    {x: 0, y: height},
-  ]);
+export const perspectiveCss = (perspective: Perspective, original: {width: number; height: number}) => {
+  const h = toRectangle(perspective, original);
   if (!h) return undefined;
   const [a, b, c, d, e, f, g, k, i] = h;
   // matrix3d is column by column

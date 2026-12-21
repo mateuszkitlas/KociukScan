@@ -12,8 +12,10 @@ const taken = (event: KeyboardEvent) =>
   (event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [contenteditable]")) ||
   document.querySelector('[role="dialog"][aria-modal="true"]') !== null;
 
-/** Keyboard shortcuts listed in the README. Holding an arrow repeats it; D and Delete do not. */
-/** `off`: no key heard (while the book loads) */
+/**
+ * Keyboard shortcuts listed in the README. Holding an arrow repeats it; D and Delete do not. `off`: no key heard
+ * (while the book loads)
+ */
 export const useKeyboardShortcuts = ({state, set}: StatePair, off = false) => {
   const latest = useLatest(state);
   useEffect(() => {

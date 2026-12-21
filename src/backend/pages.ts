@@ -38,6 +38,9 @@ const writeCopies = async (tmpPath: string, id: number, image: string | Uint8Arr
 let lastId = 0;
 export const newPageId = () => (lastId = Math.max(Date.now(), lastId + 1));
 
+/** an image's own resolution, unless it is a camera's 72 (or none): then the book's, when it is exported */
+export const ownDpi = (density?: number) => (density && density >= 100 ? Math.round(density) : undefined);
+
 /**
  * Stores a scanned or imported image as a new page, as it is (the bytes of a JPEG stay those bytes), with its copy
  * for the screen and its thumbnail. `dpi`: its resolution, when known (else the image's own, if it says).
@@ -50,8 +53,7 @@ export const savePage = async (tmpPath: string, image: Uint8Array, dpi?: number)
   if (!width || !height) throw new Error("Unsupported image");
   const id = newPageId();
   await Promise.all([fs.writeFile(idToPng(tmpPath, id), image), writeCopies(tmpPath, id, image)]);
-  // an image's own resolution, unless it is a camera's 72 (or none): then the book's, when it is exported
-  const resolution = dpi ?? (density && density >= 100 ? Math.round(density) : undefined);
+  const resolution = dpi ?? ownDpi(density);
   return {id, original: {width, height}, ...(resolution && {dpi: resolution})};
 };
 

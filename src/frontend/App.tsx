@@ -60,8 +60,10 @@ const AppStatusBar = ({state, narrow}: StatePair & {narrow: boolean}) => {
   return <StatusBar left={left} right={right} narrow={narrow} />;
 };
 
-/** files dragged over the window (shown) and dropped on it: imported, as the toolbar's Import does */
-/** `off`: no drop taken (while the book loads, an import would start into a book not there yet) */
+/**
+ * files dragged over the window (shown) and dropped on it: imported, as the toolbar's Import does. `off`: no drop
+ * taken (while the book loads, an import would start into a book not there yet)
+ */
 const useFileDrop = ({state, set}: StatePair, off = false) => {
   const [over, setOver] = useState(false);
   const idle = useLatest(state.kind === "nothing");

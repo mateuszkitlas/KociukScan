@@ -6,6 +6,7 @@ import {createRoot} from "react-dom/client";
 import {installDevReload} from "../../kit/client/devReload.ts";
 import {installErrorReporting} from "../../kit/client/errors.ts";
 import {installLayout} from "../../kit/client/layout.ts";
+import {newBook} from "../native/types.ts";
 import {App} from "./App.tsx";
 import {backend, connect} from "./backend.ts";
 import {view} from "./view.ts";
@@ -23,12 +24,7 @@ const root = createRoot(document.getElementById("root")!);
 const draw = (app: ReactNode) => root.render(<StrictMode>{app}</StrictMode>);
 draw(
   <div inert style={{display: "contents"}}>
-    <App
-      key="loading"
-      loading
-      tmpPath=""
-      book={{delay: 5, pages: [], width: 400, height: 400, dpi: 200, color: {contrast: 1}}}
-    />
+    <App key="loading" loading tmpPath="" book={newBook()} />
   </div>,
 );
 

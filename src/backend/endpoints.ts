@@ -8,7 +8,7 @@ import {dialog, ipcMain, webContents} from "electron";
 import open from "open";
 import type {ExportFormat} from "../native/types.ts";
 import {registerEndpoints, type AnyFun, type SRecord} from "../native/utils.ts";
-import {importFormats} from "./import.ts";
+import {extensionOf, importFormats} from "./import.ts";
 import type {ImportSource} from "../native/stats.ts";
 import {createService} from "./service.ts";
 
@@ -62,10 +62,9 @@ const endpoints = async (app: Electron.App) => {
     /** a file the page made, which is nowhere on this computer (a camera's photo), imported: written into a folder of
      * its own a moment, by its kind (the name's extension; the rest of it not used) */
     importBytes: async (name: string, bytes: Uint8Array, from: ImportSource = "file") => {
-      const extension = name.match(/\.([a-z0-9]{1,5})$/i)?.[1]?.toLowerCase() ?? "jpg";
       const dir = await fs.mkdtemp(join(tmpdir(), "kociukscan-made-"));
       try {
-        const path = join(dir, `made.${extension}`);
+        const path = join(dir, `made.${extensionOf(name)}`);
         await fs.writeFile(path, bytes);
         return await service.importFiles([path], from);
       } finally {

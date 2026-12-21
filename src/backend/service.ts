@@ -6,7 +6,7 @@ import {promises as fs} from "node:fs";
 import {join} from "node:path";
 import * as STB from "scanner-to-buffer";
 import type {RendererEndpoints} from "../frontend/endpoints.ts";
-import type {Book, ExportFormat, Page} from "../native/types.ts";
+import {newBook, type Book, type ExportFormat, type Page} from "../native/types.ts";
 import {count, readStats, type ImportSource, type Stats, type Tally} from "../native/stats.ts";
 import {genBroadcast, sleep, toError} from "../native/utils.ts";
 import {exportBook} from "./export.ts";
@@ -25,13 +25,12 @@ export interface ServiceHost {
   exportTo: (format: ExportFormat) => Promise<string | undefined>;
 }
 
-const newBook = (): Book => ({delay: 5, pages: [], width: 400, height: 400, dpi: 200, color: {contrast: 1}});
-
 export const createService = async (host: ServiceHost) => {
   const {dataPath} = host;
   const broadcast = genBroadcast<RendererEndpoints>(host.send);
   const state = {
-    scanning: undefined as "many" | "one" | undefined,
+    scanning: false,
+    abortScan: false,
     abortExport: false,
     abortImport: false,
     book: newBook(),
@@ -56,6 +55,19 @@ export const createService = async (host: ServiceHost) => {
       // scanimage with no scanner says only that it does not know the scanner's options
       const said = toError(e).message.trim();
       throw new Error(`No scanner scanned on the computer: is it plugged in and on? (${said})`);
+    }
+  };
+  /** `work` with the scanner, which does one thing at a time: busy until it ends, a stopped scan's last page too */
+  const withScanner = async <T>(work: () => Promise<T>) => {
+    if (state.scanning) throw new Error("The scanner is busy.");
+    state.scanning = true;
+    state.abortScan = false;
+    const start = Date.now();
+    try {
+      return await work();
+    } finally {
+      tally({scanningMs: Date.now() - start});
+      state.scanning = false;
     }
   };
   const save = ({image, dpi}: {image: Uint8Array; dpi: number}) => {
@@ -83,7 +95,7 @@ export const createService = async (host: ServiceHost) => {
 
   return {
     init: async () => ({tmpPath: dataPath, book: state.book}),
-    /** the files' pages (paths on this computer), each told to the pages as it comes; how many came */
+    /** the files' pages (paths on this computer), each told to the pages as it comes; those that came */
     importFiles: (paths: string[], from: ImportSource = "file") => {
       state.abortImport = false;
       return importFiles(paths, {
@@ -99,37 +111,23 @@ export const createService = async (host: ServiceHost) => {
     },
     abortImport: () => void (state.abortImport = true),
     /** a page from the scanner, added to the book (`add` false: only made, for a page scanned again) */
-    scanOne: async (device?: string, add = true) => {
-      if (state.scanning) throw new Error("The scanner is busy.");
-      state.scanning = "one";
-      const start = Date.now();
-      try {
+    scanOne: (device?: string, add = true) =>
+      withScanner(async () => {
         const page = await save(await scan(device));
         if (add) addPage(page, true);
         return page;
-      } finally {
-        tally({scanningMs: Date.now() - start});
-        state.scanning = undefined;
-      }
-    },
-    scanMany: async (device?: string) => {
-      if (state.scanning) throw new Error("The scanner is busy.");
-      state.scanning = "many";
-      const start = Date.now();
-      try {
-        while (state.scanning === "many") {
+      }),
+    scanMany: (device?: string) =>
+      withScanner(async () => {
+        while (!state.abortScan) {
           const scanned = await scan(device);
           // stopped while it scanned: that page is not wanted
-          if (state.scanning !== "many") break;
+          if (state.abortScan) break;
           addPage(await save(scanned), true);
           await sleep(state.book.delay);
         }
-      } finally {
-        tally({scanningMs: Date.now() - start});
-        state.scanning = undefined;
-      }
-    },
-    scanAbort: () => void (state.scanning = undefined),
+      }),
+    scanAbort: () => void (state.abortScan = true),
     /** the book written where the host says; what was written, and where (none: cancelled or stopped) */
     exportBook: async (format: ExportFormat) => {
       state.abortExport = false;

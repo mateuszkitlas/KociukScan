@@ -4,7 +4,8 @@ import {useEffect} from "react";
 import type {ImportProgress} from "../backend/import.ts";
 import type {Book, Page} from "../native/types.ts";
 import type {AnyFun, SRecord} from "../native/utils.ts";
-import {backend, ToldError} from "./backend.ts";
+import {run} from "./actions.ts";
+import {backend} from "./backend.ts";
 import type {SetState} from "./state.ts";
 
 export const beep = () => {
@@ -39,9 +40,7 @@ export const useBookSync = (book: Book, set: SetState, paused?: boolean) =>
     if (json === synced) return;
     synced = json;
     // not reached: told; the next change sends the whole book again
-    set.invoke("setBook", book, clientId).catch((e: unknown) => {
-      if (!(e instanceof ToldError)) throw e;
-    });
+    run(set.invoke("setBook", book, clientId));
   }, [book, set, paused]);
 
 const endpoints = (set: SetState) =>

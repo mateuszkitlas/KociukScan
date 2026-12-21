@@ -18,6 +18,9 @@ export interface Book {
   djvu?: DjvuEncoding;
 }
 
+/** an empty book, its settings the ones it starts with */
+export const newBook = (): Book => ({delay: 5, pages: [], width: 400, height: 400, dpi: 200, color: {contrast: 1}});
+
 /**
  * "color": c44, wavelets (IW44) for colour and grey pages, photos too; "bw": cjb2, each page black and white (JB2),
  * far smaller for text; "bw-lossy": cjb2 -lossy, smaller still (similar letters drawn the same)

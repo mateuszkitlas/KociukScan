@@ -105,6 +105,6 @@ export const PageList = ({state, set, wide}: StatePair & {wide?: boolean}) => (
         );
       }}
     />
-    {!state.fullPages.length && <p className={styles.empty}>No pages yet: scan one, or import them (Settings).</p>}
+    {!state.fullPages.length && <p className={styles.empty}>No pages yet: scan one, or import them (the toolbar).</p>}
   </nav>
 );

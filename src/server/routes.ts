@@ -9,17 +9,18 @@
 //   GET  /api/pages/<id>.png | .view.jpg | .thumb.jpg → a page's image, its copy for the screen, its thumbnail
 //                                              (kept for good: they never change)
 //   POST /api/import?name=<file name>[&from=camera] ← the file → {value}: written to disk as it comes, then its pages imported
-//                                              (a PDF, a DjVu, an image: a phone's camera's photo too); how many
+//                                              (a PDF, a DjVu, an image: a phone's camera's photo too); those pages
 //   GET  /api/exports/<file>                → the book last exported, downloaded
 import {createReadStream, createWriteStream, promises as fs} from "node:fs";
 import type {ServerResponse} from "node:http";
 import {join} from "node:path";
+import {Transform} from "node:stream";
 import {pipeline} from "node:stream/promises";
 import type {Route} from "../../kit/server/api.ts";
 import {answer, readJsonBody} from "../../kit/server/http.ts";
+import {extensionOf} from "../backend/import.ts";
 import {createService, type Service} from "../backend/service.ts";
 import type {ExportFormat} from "../native/types.ts";
-import {Transform} from "node:stream";
 
 /** the endpoints a page may call over HTTP (not importFiles with paths: a page names no files on this computer) */
 const callable = [
@@ -177,7 +178,7 @@ export const kociukscanRoutes = (data: string, fontPath: string): Route[] => {
     if (url.pathname !== "/api/import") return false;
     if (request.method !== "POST") return answer(response, 405, {error: "POST"});
     // its kind is its extension (src/backend/import.ts); the rest of the name is not used
-    const extension = (url.searchParams.get("name") ?? "").match(/\.([a-z0-9]{1,5})$/i)?.[1]?.toLowerCase() ?? "jpg";
+    const extension = extensionOf(url.searchParams.get("name") ?? "");
     await fs.mkdir(uploads, {recursive: true});
     const path = join(uploads, `${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`);
     try {
