@@ -3,7 +3,7 @@
 // the statistics, the launcher), and in the Electron app close. On a phone it scrolls, the main menu kept at its right end (the kit's
 // MainMenu) so it is always at hand.
 import {useState} from "react";
-import {Button, IconButton} from "../../kit/ui/Button.tsx";
+import {IconButton} from "../../kit/ui/Button.tsx";
 import type {IconName} from "../../kit/ui/Icon.tsx";
 import {isPhone} from "../../kit/ui/device.ts";
 import {MainMenu} from "../../kit/ui/MainMenu.tsx";
@@ -42,15 +42,14 @@ const ExportButton = ({state, set, format}: StatePair & {format: ExportFormat}) 
   const name = formatNames[format];
   const running = state.kind === "exporting" && state.format === format;
   return (
-    <Button
-      active={running}
+    <IconButton
+      icon={format === "pdf" ? "filePdf" : "fileDjvu"}
+      pressed={running}
       disabled={!running && state.kind !== "nothing"}
       title={running ? `Stop exporting to ${name}` : `Export the book to ${name}`}
       usage={`export ${format}`}
       onClick={running ? () => run(set.invoke("abortExport")) : () => run(exportBook(set, format))}
-    >
-      {running ? `Stop ${name}` : name}
-    </Button>
+    />
   );
 };
 

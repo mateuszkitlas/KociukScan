@@ -6,7 +6,7 @@
 // src/backend/pages.ts). The page as it came again, or as it was (✕). The arithmetic is the kit's (ui/photoEdit.ts,
 // ui/perspective.ts); the toolbar's Perspective shows this in the page's place.
 import {useRef, useState, type PointerEvent} from "react";
-import {Button, IconButton} from "../../kit/ui/Button.tsx";
+import {IconButton} from "../../kit/ui/Button.tsx";
 import {useNarrow} from "../../kit/ui/device.ts";
 import {convex, type Point, type Quad} from "../../kit/ui/perspective.ts";
 import {moveCorner, nearestCorner, quadOf, quadPixels, sameQuad, WHOLE} from "../../kit/ui/photoEdit.ts";
@@ -81,13 +81,13 @@ export const PerspectiveCorners = ({set, page}: StatePair & {page: FullPage}) =>
             ? "The corners are mixed up: each to its own corner of the page"
             : "Drag each corner to a corner of the page"}
         </span>
-        <Button
+        <IconButton
+          icon="straighten"
+          title="Straighten"
           usage="page straighten"
           disabled={!changed || crossed}
           onClick={() => set.current.straighten(straightened(quad, page.original))}
-        >
-          Straighten
-        </Button>
+        />
         <IconButton
           icon="perspective"
           mark="struck"

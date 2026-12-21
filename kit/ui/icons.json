@@ -380,6 +380,22 @@
       "<text x=\"3.6\" y=\"11.6\" font-size=\"4.8\" font-weight=\"700\" font-family=\"Arial, Helvetica, sans-serif\" textLength=\"7.8\" lengthAdjust=\"spacingAndGlyphs\" fill=\"currentColor\" stroke=\"none\">SVG</text>"
     ]
   },
+  "filePdf": {
+    "about": "a pdf file: a sheet with PDF across its lower part, the letters text as svgFile's",
+    "draw": [
+      "<path d=\"M2.5 1.5h7l3 3v10h-10z\"/>",
+      "<path d=\"M9.5 1.5v3h3\"/>",
+      "<text x=\"3.6\" y=\"11.6\" font-size=\"4.8\" font-weight=\"700\" font-family=\"Arial, Helvetica, sans-serif\" textLength=\"7.8\" lengthAdjust=\"spacingAndGlyphs\" fill=\"currentColor\" stroke=\"none\">PDF</text>"
+    ]
+  },
+  "fileDjvu": {
+    "about": "a djvu file: a sheet with DJVU across its lower part, the letters text as svgFile's",
+    "draw": [
+      "<path d=\"M2.5 1.5h7l3 3v10h-10z\"/>",
+      "<path d=\"M9.5 1.5v3h3\"/>",
+      "<text x=\"3.2\" y=\"11.6\" font-size=\"4.8\" font-weight=\"700\" font-family=\"Arial, Helvetica, sans-serif\" textLength=\"8.6\" lengthAdjust=\"spacingAndGlyphs\" fill=\"currentColor\" stroke=\"none\">DJVU</text>"
+    ]
+  },
   "saveSvg": {
     "about": "an SVG file saved: saveHtml's sheet and download badge with SVG on it",
     "draw": [

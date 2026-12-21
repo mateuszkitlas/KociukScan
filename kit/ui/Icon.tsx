@@ -115,6 +115,7 @@ const SIGNED = {
   openPerson: ["person", "open", [-2.5, 1.5]],
   /** a place opened where it is edited */
   openPlace: ["place", "open", [-2.5, 1]],
+  /** everything in the bin: the trash with many (KociukScan: delete all pages) */
   textBigger: ["text", "more"],
   textSmaller: ["text", "less"],
 } as const satisfies Record<string, readonly [Glyph, IconSign] | readonly [Glyph, IconSign, readonly [number, number]]>;
