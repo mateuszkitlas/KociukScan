@@ -50,6 +50,13 @@ export const pagesNumbered = (book: unknown): boolean => {
   );
 };
 
+/** a book whose resolution is a number, or not said: scanner-to-buffer puts it in a PowerShell script on Windows, where
+ * a text could run commands */
+export const dpiNumbered = (book: unknown): boolean => {
+  const dpi = (book as {dpi?: unknown} | null)?.dpi;
+  return dpi === undefined || typeof dpi === "number";
+};
+
 /** a scanner's name as SANE or WIA give it: scanner-to-buffer puts it in a PowerShell script's double quotes on
  * Windows, and PowerShell reads the typographic “ ” „ as those quotes too */
 export const deviceNamed = (device: unknown): boolean =>
@@ -136,6 +143,9 @@ export const kociukscanRoutes = (data: string, fontPath: string): Route[] => {
     if (name === "setBook" && !pagesNumbered(Array.isArray(args) ? args[0] : null)) {
       return answer(response, 400, {error: "a book's pages, each with a whole number as its id"});
     }
+    if (name === "setBook" && !dpiNumbered(Array.isArray(args) ? args[0] : null)) {
+      return answer(response, 400, {error: "a book's resolution, a number"});
+    }
     // the format becomes the export's file name (Book.<format>): one of the formats, never a path out of exports/
     if (name === "exportBook" && !(Array.isArray(args) && Object.hasOwn(exportTypes, args[0]))) {
       return answer(response, 400, {error: "pdf or djvu"});
@@ -171,7 +181,7 @@ export const kociukscanRoutes = (data: string, fontPath: string): Route[] => {
     const file = url.pathname.match(/^\/api\/pages\/(\d+(?:\.thumb\.jpg|\.view\.jpg|\.png))$/)?.[1];
     if (!file) return false;
     await service; // its folder made
-    return sendFile(response, join(dataPath, file), {"Cache-Control": "public, max-age=31536000, immutable"});
+    return sendFile(response, join(dataPath, file), {"Cache-Control": "private, max-age=31536000, immutable"});
   };
 
   const upload: Route = async (request, response, url) => {

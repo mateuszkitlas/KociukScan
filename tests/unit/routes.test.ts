@@ -11,7 +11,7 @@ import {pipeline} from "node:stream/promises";
 import {after, before, test} from "node:test";
 import sharp from "sharp";
 import {apiHandler} from "../../kit/server/api.ts";
-import {capped, deviceNamed, imageType, kociukscanRoutes, pagesNumbered} from "../../src/server/routes.ts";
+import {capped, deviceNamed, dpiNumbered, imageType, kociukscanRoutes, pagesNumbered} from "../../src/server/routes.ts";
 
 let base = "";
 let close = () => {};
@@ -48,6 +48,10 @@ test("a book's pages are numbered, a body past its limit stops, an image known b
   assert.equal(pagesNumbered({pages: [{id: 1.5}]}), false);
   assert.equal(pagesNumbered(null), false);
 
+  assert.equal(dpiNumbered({dpi: 200}), true);
+  assert.equal(dpiNumbered({}), true);
+  for (const dpi of ['200"; calc; "', "200", ["200"], null]) assert.equal(dpiNumbered({dpi}), false);
+
   assert.equal(deviceNamed(undefined), true);
   assert.equal(deviceNamed("airscan:e0:Canon TS5300 series"), true);
   assert.equal(deviceNamed("hpaio:/usb/Deskjet?serial=X1"), true);
@@ -76,6 +80,7 @@ test("only the service's callable endpoints, by POST; a book whose pages are not
   assert.equal((await fetch(`${base}/api/call/init`)).status, 405);
   assert.equal((await call("importFiles", [["/etc/passwd"]])).status, 404);
   assert.equal((await call("setBook", [{pages: [{id: "../../x"}]}])).status, 400);
+  assert.equal((await call("setBook", [{pages: [], dpi: '200"; calc; "'}])).status, 400);
   const init = await call("init");
   assert.equal(init.status, 200);
   assert.ok("value" in ((await init.json()) as object));
@@ -93,7 +98,7 @@ test("an image imported: a page of the book, its image served; another path not"
   const page = await fetch(`${base}/api/pages/${pages[0].id}.png`);
   assert.equal(page.status, 200);
   assert.match(page.headers.get("content-type") ?? "", /^image\//);
-  assert.match(page.headers.get("cache-control") ?? "", /immutable/);
+  assert.match(page.headers.get("cache-control") ?? "", /^private,.*immutable/);
   // its copy for the screen, a JPEG the page shows when it is as sharp as the image would be
   const view = await fetch(`${base}/api/pages/${pages[0].id}.view.jpg`);
   assert.equal(view.status, 200);
