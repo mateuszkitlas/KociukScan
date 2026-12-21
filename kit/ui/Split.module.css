@@ -1,0 +1,105 @@
+/* a line between places: 1 px of the stroke, a wider strip taking the pointer, the accent while held, hovered or with
+   the keys */
+.edge {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  background: var(--stroke);
+  touch-action: none;
+  outline: none;
+}
+
+.edge[data-axis="x"] {
+  align-self: stretch;
+  width: 1px;
+  cursor: col-resize;
+}
+
+.edge[data-axis="y"] {
+  height: 1px;
+  cursor: row-resize;
+}
+
+.edge::before {
+  position: absolute;
+  content: "";
+}
+
+.edge[data-axis="x"]::before {
+  inset: 0 -4px;
+}
+
+.edge[data-axis="y"]::before {
+  inset: -4px 0;
+}
+
+@media (pointer: coarse) {
+  .edge[data-axis="x"]::before {
+    inset: 0 -10px;
+  }
+
+  .edge[data-axis="y"]::before {
+    inset: -10px 0;
+  }
+}
+
+.edge:hover,
+.edge:active,
+.edge:focus-visible {
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* where it will be when let go */
+.guide {
+  position: absolute;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.edge[data-axis="x"] .guide {
+  top: 0;
+  bottom: 0;
+  left: -0.5px;
+  width: 2px;
+}
+
+.edge[data-axis="y"] .guide {
+  right: 0;
+  left: 0;
+  top: -0.5px;
+  height: 2px;
+}
+
+.split {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+.split[data-axis="y"] {
+  flex-direction: column;
+}
+
+/* a place and the line after it */
+.place {
+  display: flex;
+  flex-shrink: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.split[data-axis="y"] > .place {
+  flex-direction: column;
+}
+
+.place > :not(.edge) {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* the line between two places: at the end of the first */
+.edge[data-between] {
+  flex: none;
+}

@@ -7,7 +7,6 @@ import {Button, IconButton} from "../../kit/ui/Button.tsx";
 import type {IconName} from "../../kit/ui/Icon.tsx";
 import {isPhone} from "../../kit/ui/device.ts";
 import {MainMenu} from "../../kit/ui/MainMenu.tsx";
-import {trafficItem} from "../../kit/ui/trafficItem.ts";
 import {Toolbar, ToolbarSeparator, ToolbarSpacer, ToolbarTitle} from "../../kit/ui/Toolbar.tsx";
 import {HelpButton} from "../../kit/ui/Tooltip.tsx";
 import {fullscreenItem, viewMenuItems} from "../../kit/ui/viewMenu.ts";
@@ -30,7 +29,6 @@ import {StatsDialog} from "./StatsDialog.tsx";
 import {view} from "./view.ts";
 import type {StatePair} from "./state.ts";
 import styles from "./App.module.css";
-import {suggestionItem} from "../../kit/ui/suggestions.ts";
 
 const turns: {deg: number; icon: IconName; badge: string; title: string}[] = [
   {deg: -0.5, icon: "turnLeft", badge: ".5", title: "Turn left by 0.5°"},
@@ -56,20 +54,18 @@ const ExportButton = ({state, set, format}: StatePair & {format: ExportFormat}) 
   );
 };
 
-/** the ☰: the view (the kit's: the interface's size, a phone's layout; no Minimal), fullscreen, the keys, the
- * statistics, the traffic; the launcher */
+/** the ☰: the view (the kit's: the interface's size, a phone's layout), fullscreen, the keys, the
+ * statistics; the launcher */
 const AppMenu = ({onKeys, onStats}: {onKeys: () => void; onStats: () => void}) => {
   const prefs = view.use();
   return (
     <MainMenu
       title="Menu: the view, fullscreen, the keyboard's shortcuts, statistics; the launcher"
       items={() => [
-        {label: "View", items: viewMenuItems(prefs, view.set, {minimal: false})},
+        {label: "View", items: viewMenuItems(prefs, view.set)},
         fullscreenItem(),
         ...(isPhone() ? [] : [{label: "Keyboard shortcuts…", keep: false, action: onKeys}]),
         {label: "Statistics…", keep: false, action: onStats},
-        // in the launcher only: the desktop app has no server
-        ...(backend().kind === "web" ? [trafficItem(), suggestionItem()] : []),
       ]}
     />
   );

@@ -1,0 +1,416 @@
+/* The apps' page: dark, the whole window, no page scroll or pull-to-refresh, Jost light at 13 px, square check
+   boxes, square buttons of an icon alone, buttons side by side touching. After colors-fonts.css (the palette and fonts); an app's src/global.css imports both:
+     @import "../kit/css/colors-fonts.css";
+     @import "../kit/css/base.css"; */
+
+:root {
+  /* the layers, from under to over: what floats beside its anchor (a popover), what an app draws on the
+     whole screen itself (an overlay where the browser's own fullscreen is refused), a dialog, a menu
+     and a list (a Select's), a notice (ui/notify.ts), a tip */
+  --layer-toolbar: 700;
+  --layer-popover: 800;
+  --layer-fullscreen: 850;
+  --layer-dialog: 900;
+  --layer-menu: 1000;
+  --layer-notice: 1050;
+  --layer-tip: 1100;
+  /* a panel's ground where it must not show what is under it (menus, dialogs, tooltips) */
+  --panel-solid: #1c1813;
+  /* a field's ground, and under the pointer */
+  --field: #ede6d80f;
+  --field-hover: #ede6d81c;
+  /* behind everything (around the app, before its styles come) */
+  --letterbox: #0a0907;
+  /* behind a colour with an opacity (RGBA) */
+  --checker: repeating-conic-gradient(#6a645a 0% 25%, #3a352e 0% 50%) 0 0 / 8px 8px;
+  /* the screen's safe areas (a notch, the system's bars) at the app's own edges: use these, not env(), so they stay
+     right when the page is turned and scaled (client/layout.ts; below) */
+  --safe-top: calc(env(safe-area-inset-top, 0px) / var(--ui-scale, 1));
+  --safe-right: calc(env(safe-area-inset-right, 0px) / var(--ui-scale, 1));
+  --safe-bottom: calc(env(safe-area-inset-bottom, 0px) / var(--ui-scale, 1));
+  --safe-left: calc(env(safe-area-inset-left, 0px) / var(--ui-scale, 1));
+  /* the frame the app is drawn on (client/layout.ts turns and scales it; else the window) */
+  --frame-width: 100vw;
+  --frame-height: 100dvh;
+  /* a phone's rounded screen corners (client/layout.ts sets --corner-size-…, 0 for a corner not chosen): empty
+     squares of that size in the app's corners, which its edges pad by. A corner a safe area already holds (a system
+     bar at least as big, on either of its edges) needs nothing more: each clamp is the corner while that edge's safe
+     area is smaller, else 0 */
+  --corner-size-top-left: 0px;
+  --corner-size-top-right: 0px;
+  --corner-size-bottom-left: 0px;
+  --corner-size-bottom-right: 0px;
+  --corner-top-left: min(
+    clamp(0px, (var(--corner-size-top-left) - var(--safe-top)) * 1000, var(--corner-size-top-left)),
+    clamp(0px, (var(--corner-size-top-left) - var(--safe-left)) * 1000, var(--corner-size-top-left))
+  );
+  --corner-top-right: min(
+    clamp(0px, (var(--corner-size-top-right) - var(--safe-top)) * 1000, var(--corner-size-top-right)),
+    clamp(0px, (var(--corner-size-top-right) - var(--safe-right)) * 1000, var(--corner-size-top-right))
+  );
+  --corner-bottom-left: min(
+    clamp(0px, (var(--corner-size-bottom-left) - var(--safe-bottom)) * 1000, var(--corner-size-bottom-left)),
+    clamp(0px, (var(--corner-size-bottom-left) - var(--safe-left)) * 1000, var(--corner-size-bottom-left))
+  );
+  --corner-bottom-right: min(
+    clamp(0px, (var(--corner-size-bottom-right) - var(--safe-bottom)) * 1000, var(--corner-size-bottom-right)),
+    clamp(0px, (var(--corner-size-bottom-right) - var(--safe-right)) * 1000, var(--corner-size-bottom-right))
+  );
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+/* the visible height on phones (without the browser's bars); a phone's toolbar docked at the bottom (ui/Toolbar.tsx)
+   has its height kept empty under the app */
+#root {
+  box-sizing: border-box;
+  height: 100dvh;
+  padding-bottom: var(--docked-toolbar, 0px);
+}
+
+body {
+  background: var(--letterbox);
+  color: var(--foreground);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 300;
+  overflow: hidden;
+  /* no pull-to-refresh or rubber-banding: the app is the whole page */
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--linen);
+}
+
+/* read by screen readers, not shown: completes a control's name around its visible text */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* check boxes: square, like everything else (no rounded corners) */
+input[type="checkbox"] {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  background: var(--field) center / 11px 11px no-repeat;
+  border: 1px solid color-mix(in srgb, var(--linen) 45%, transparent);
+  border-radius: 0;
+  appearance: none;
+  cursor: pointer;
+}
+
+input[type="checkbox"]:hover {
+  border-color: var(--linen);
+}
+
+input[type="checkbox"]:checked {
+  background-color: var(--accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3 3 7-7' fill='none' stroke='%23ede6d8' stroke-width='2'/%3E%3C/svg%3E");
+  border-color: var(--accent);
+}
+
+/* some ticked, not all (a box that ticks all): a dash in it */
+input[type="checkbox"]:indeterminate {
+  background: linear-gradient(var(--linen), var(--linen)) center / 7px 2px no-repeat var(--accent);
+  border-color: var(--accent);
+}
+
+input[type="checkbox"]:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+input[type="checkbox"]:focus-visible {
+  outline: 1px solid var(--linen);
+  outline-offset: 1px;
+}
+
+/* A button that is only an icon (an svg and nothing else beside it), anywhere in an app, the kit's parts too:
+   square, its height its width, no border; pressed (a button of two states, aria-pressed), it pulses instead of
+   looking otherwise. Its height is its place's (--tool: a toolbar's controls, ui/Toolbar.tsx; else 28 px). `:not(#…)` (no element has that id) weighs as
+   an id: a component's own widths, paddings and borders do not make one otherwise. A tab (role="tab") is not one: it
+   fills its share of the row, its mark a border */
+:where(button:has(> svg):not(:has(> :not(svg))):not([role="tab"])) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--tool, 28px);
+}
+
+button:has(> svg):not(:has(> :not(svg))):not([role="tab"]):not(#icon-only) {
+  flex: none;
+  width: auto;
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+}
+
+/* on: a glow around it that comes and fades, over a ground that brightens and back (25% of the accent to 60%) — layers
+   whose opacity and size the compositor animates alone (an animated colour or shadow would have the page painted
+   again at every frame, all the while it is on) */
+/* (no weight: a button placed absolutely by its component stays so) */
+:where(button:has(> svg):not(:has(> :not(svg))):not([role="tab"])[aria-pressed="true"]) {
+  position: relative;
+  isolation: isolate;
+}
+
+/* its own ground left out, hovered too: the layer below is its ground (an animated one took its place before) */
+button:has(> svg):not(:has(> :not(svg))):not([role="tab"]):not(#icon-only)[aria-pressed="true"] {
+  background: transparent;
+}
+
+button:has(> svg):not(:has(> :not(svg))):not([role="tab"])[aria-pressed="true"]::before,
+button:has(> svg):not(:has(> :not(svg))):not([role="tab"])[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+button:has(> svg):not(:has(> :not(svg))):not([role="tab"])[aria-pressed="true"]::before {
+  background: color-mix(in srgb, var(--accent) 60%, transparent);
+  animation: pressed-ground 1.1s ease-in-out infinite;
+}
+
+button:has(> svg):not(:has(> :not(svg))):not([role="tab"])[aria-pressed="true"]::after {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 70%, transparent);
+  animation: pressed-glow 1.1s ease-in-out infinite;
+}
+
+@keyframes pressed-ground {
+  0%,
+  100% {
+    opacity: 0.42;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes pressed-glow {
+  0%,
+  50%,
+  100% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.8;
+  }
+}
+
+/* Buttons side by side touch, anywhere in an app: a row holding two buttons next to each other has no gap, and what
+   is not a button in it keeps a space from what is before it (`:not(#…)`: over a component's own gap). Anything marked
+   `data-button` (a link that looks like a button) is a button here. What is hidden between them is not there (a FileButton's
+   own field, `hidden`, after its button). A menu's items (but a `row` menu's) are one under another, not side by
+   side: its separators and its items with a tooltip stay where its other items are (`:where`: no weight added); so is
+   anything marked `data-column` (the main menu's panel) */
+:has(
+  > :is(button, [data-button]) + :is(button, [data-button]),
+  > :is(button, [data-button]) + [hidden] + :is(button, [data-button])
+):not(#buttons-touch) {
+  column-gap: 0;
+}
+
+/* (said of each element by its siblings, not of the row by `:has()` with what is in it after: a row's `:has()` is asked
+   again at every change below it, and such a rule had the browser restyle all of the row's descendants each time (a
+   key typed in a field of a 4900-element panel took ~0.4 s on a phone). Only in a row of at most 64 (`:nth-child`,
+   `:nth-last-child`: the browser knows those at once): what is said by siblings is looked for among all of them, and
+   a long list's rows were each looked for among all the others) */
+:not(button, [data-button], [hidden]):not(:first-child):where(:nth-child(-n + 64):nth-last-child(-n + 64)):is(
+    :is(
+        :is(button, [data-button]) + :is(button, [data-button]),
+        :is(button, [data-button]) + [hidden] + :is(button, [data-button])
+      )
+      ~ *,
+    :has(
+      ~ :is(button, [data-button]) + :is(button, [data-button]),
+      ~ :is(button, [data-button]) + [hidden] + :is(button, [data-button])
+    )
+  ):not(:where([role="menu"]:not([data-row]), [data-column]) > *):not(:where([data-field-row] > :first-child + *)),
+:not(button, [data-button], [hidden])
+  + :is(button, [data-button]):where(:nth-child(-n + 64):nth-last-child(-n + 64)):is(
+    :is(
+        :is(button, [data-button]) + :is(button, [data-button]),
+        :is(button, [data-button]) + [hidden] + :is(button, [data-button])
+      )
+      ~ *,
+    :has(
+      + :is(button, [data-button]),
+      + [hidden] + :is(button, [data-button]),
+      ~ :is(button, [data-button]) + :is(button, [data-button]),
+      ~ :is(button, [data-button]) + [hidden] + :is(button, [data-button])
+    )
+  ):not(:where([role="menu"]:not([data-row]), [data-column]) > *):not(:where([data-field-row] > :first-child + *)) {
+  margin-left: 6px;
+}
+
+/* turned clockwise (client/layout.ts): the app's top is the screen's right edge, its left the screen's top */
+:root[data-rotate="90"] {
+  --safe-top: calc(env(safe-area-inset-right, 0px) / var(--ui-scale, 1));
+  --safe-right: calc(env(safe-area-inset-bottom, 0px) / var(--ui-scale, 1));
+  --safe-bottom: calc(env(safe-area-inset-left, 0px) / var(--ui-scale, 1));
+  --safe-left: calc(env(safe-area-inset-top, 0px) / var(--ui-scale, 1));
+}
+:root[data-rotate="-90"] {
+  --safe-top: calc(env(safe-area-inset-left, 0px) / var(--ui-scale, 1));
+  --safe-right: calc(env(safe-area-inset-top, 0px) / var(--ui-scale, 1));
+  --safe-bottom: calc(env(safe-area-inset-right, 0px) / var(--ui-scale, 1));
+  --safe-left: calc(env(safe-area-inset-bottom, 0px) / var(--ui-scale, 1));
+}
+
+/* fullscreen in a browser upright: the system hides its status bar, so the top edge keeps no room for it (the top
+   corners: as chosen for fullscreen upright, by default none: client/corners.ts) */
+/* eslint-disable-next-line css/use-baseline -- the phones' browsers that go fullscreen all have :fullscreen */
+:root:not([data-rotate]):is(:fullscreen, :has(:fullscreen)) {
+  --safe-top: 0px;
+}
+
+/* a part fixed over the whole frame (a window's backdrop; a menu, a list, a popover on a phone's whole screen; the
+   notices), a keyboard up where the browser does not make the page smaller for it: over what shows above it. Where
+   the body is the frame (turned or scaled), the part is in it already */
+:root[data-keyboard]:not([data-frame]) [data-frame-fixed] {
+  top: var(--frame-top, 0px);
+  bottom: auto;
+  height: var(--frame-height);
+}
+
+/* the page as a frame (client/layout.ts): scaled to the interface's size, and on a phone held the other way than its
+   screen turned by a quarter (the screen's height as its width) */
+/* a keyboard up where the browser does not make the page smaller for it (client/layout.ts): the frame is what shows
+   above it */
+:root[data-keyboard] body {
+  position: fixed;
+  top: var(--frame-top, 0px);
+  left: 0;
+  width: var(--frame-width);
+  height: var(--frame-height);
+}
+:root[data-keyboard] #root {
+  height: 100%;
+}
+:root[data-frame] body {
+  position: fixed;
+  top: var(--frame-top, 0px);
+  left: 0;
+  width: var(--frame-width);
+  height: var(--frame-height);
+  transform-origin: 0 0;
+  transform: scale(var(--ui-scale, 1));
+}
+:root[data-frame] #root {
+  height: 100%;
+}
+:root[data-rotate="90"] body {
+  transform: rotate(90deg) scale(var(--ui-scale, 1)) translateY(-100%);
+}
+:root[data-rotate="-90"] body {
+  transform: rotate(-90deg) scale(var(--ui-scale, 1)) translateX(-100%);
+}
+
+/* A field in one line, in every app (to save room): its name, the field, what is done to it (buttons, a copy) —
+   <div data-field-row><span>Name</span><field/><button/>…</div> (or a <label>; ui/FieldRow.tsx). The name as wide as --field-name (a
+   form's names alike: set it on the form for longer ones), at the height of the field's first line, so a field of
+   several lines (a textarea) has it at its top. Its line is as tall as a button of an icon alone (--tool: 28 px; a
+   place may set its own, a phone's taller): its one-line fields (an input, a select; the kit's Select)
+   are made that tall and its name is in the middle of it, so the name, the field and its buttons are one line
+   (a copy beside a field sat off its line). An app's field of its own is made as tall (a textarea's one
+   line: its padding and line height), and what is not a field in the row (a text beside it) is put in the line. */
+[data-field-row] {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+[data-field-row] > :first-child {
+  flex: none;
+  width: var(--field-name, 88px);
+  /* in the middle of the field's first line (its own line 1.25em) */
+  padding-top: calc((var(--tool, 28px) - 1.25em) / 2);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* (no weight: a field's own height, set where it is drawn otherwise — a phone's whole-screen list — stays) */
+:where([data-field-row]) :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select) {
+  height: var(--tool, 28px);
+}
+
+[data-field-row] > :nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+[data-field-row] > :nth-child(n + 3) {
+  flex: none;
+}
+
+/* a field 8px from its name, as the row's gap has it, also where the row's buttons touch and so its gap is none (above):
+   said of the name, as wide again as that and as much room at its right, so a field of any kind starts where every
+   other does — a Select's button, an input in an element of no box of its own (`display: contents`, where a margin is
+   lost). Said by its
+   own siblings, as above. Of little weight (`:where`): a name made an eyebrow (below; an app's narrow panel) is the
+   whole width, its room at its right inside it, the field under it at the row's start */
+[data-field-row] > :first-child:where(:has(~ button + button, ~ button + [hidden] + button)) {
+  width: calc(var(--field-name, 88px) + 8px);
+  padding-right: 8px;
+}
+
+/* a field that is a button (a Select's: words on it, not an icon alone) is the row's field, not one of its buttons:
+   those after it are set apart from it by the 6px they keep from an input */
+[data-field-row] > :first-child + button:not(:has(> svg):not(:has(> :not(svg)))) + button,
+[data-field-row] > :first-child + button:not(:has(> svg):not(:has(> :not(svg)))) + [hidden] + button {
+  margin-left: 6px;
+}
+
+/* where the room is narrow (a phone's panel: `data-eyebrows` on what holds the rows), a field's name is an eyebrow:
+   small over the field, the field and its buttons the whole width under it */
+[data-eyebrows] [data-field-row] {
+  flex-wrap: wrap;
+  row-gap: 1px;
+}
+
+[data-eyebrows] [data-field-row] > :first-child {
+  width: 100%;
+  padding-top: 0;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}

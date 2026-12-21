@@ -1,0 +1,44 @@
+/* an input's look (the apps' fields): a field's ground, its border unseen but while it is open, as
+   an input's while it has the focus (the keyboard's focus ringed as every button's); the ▾ says it is a choice. In a field row it is the row's field, sized as an input there
+   (css/base.css) */
+.select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  padding: 3px 6px;
+  background: var(--field);
+  border: 1px solid transparent;
+  border-radius: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* a field's in its line (css/base.css `data-field-row`): as tall as the line, its buttons' height */
+:where([data-field-row]) .select {
+  min-height: var(--tool, 28px);
+}
+
+.select[data-open] {
+  border-color: var(--stroke);
+}
+
+.select:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.caret {
+  flex: none;
+  color: var(--muted);
+}

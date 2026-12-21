@@ -1,4 +1,4 @@
-// kociukscan in the launcher (kit/launcher/): the Vite server's API (kit/server/api.ts) runs the same service as
+// kociukscan as a server (`pnpm dev`, the launcher): the Vite server's API (kit/server/api.ts) runs the same service as
 // the Electron app (src/backend/service.ts), with the book in the checkout's data/book, and its pages (a browser
 // on the computer, a phone) reach it over HTTP:
 //

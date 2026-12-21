@@ -15,5 +15,3 @@ dist/
 *.pdf
 /data/
 /.dev/
-# the code map: each checkout makes its own (kit/scripts/codemap.mjs)
-/CODEMAP.md

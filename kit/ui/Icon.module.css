@@ -1,0 +1,27 @@
+/* an icon, or its corner's sign, that turns (loading, ui/Icon.tsx): about its own middle (`whole`: an icon turning
+   whole, about its box's), once a second; slower where less motion is asked for (still turning: a sign that stopped
+   would say nothing goes on) */
+.turning {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: turn 1s linear infinite;
+}
+
+.whole {
+  transform-box: view-box;
+  transform-origin: center;
+  animation: turn 1s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turning,
+  .whole {
+    animation-duration: 3s;
+  }
+}

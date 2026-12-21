@@ -1,0 +1,31 @@
+/* TextArea (TextArea.tsx): on a phone the field and its pencil beside it, at its top; on the whole screen the text
+   filling the window, larger (16 px at least: a phone's browser zooms in on a smaller one) */
+.box {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.box > textarea {
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+}
+
+.pencil {
+  flex: none;
+}
+
+.whole {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  padding: 10px 12px;
+  background: var(--field);
+  border: 0;
+  outline: none;
+  font-size: 17px;
+  line-height: 1.5;
+  resize: none;
+}

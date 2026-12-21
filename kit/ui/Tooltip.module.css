@@ -1,0 +1,26 @@
+.host {
+  display: inline-flex;
+}
+
+.block {
+  display: block;
+}
+
+.tip {
+  position: fixed;
+  z-index: var(--layer-tip);
+  max-width: 300px;
+  padding: 7px 10px;
+  background: var(--linen);
+  color: var(--soot);
+  border-radius: 0;
+  box-shadow: 0 6px 18px var(--shadow);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.4;
+  text-transform: none;
+  white-space: normal;
+  pointer-events: none;
+}

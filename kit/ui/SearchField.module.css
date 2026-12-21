@@ -1,0 +1,84 @@
+/* a search field (SearchField.tsx): the magnifier, what is typed, the × at the far right, as tall as the box its place
+   gives it (no padding at the right: the × touches the edge; nothing typed, no ×) */
+.field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 0 0 8px;
+  color: var(--muted);
+}
+
+.field input {
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  outline: none;
+  color: var(--foreground);
+  font: inherit;
+}
+
+/* the × is the field's own: not the browser's too (Chromium's, Safari's) */
+.field input::-webkit-search-cancel-button,
+.field input::-webkit-search-decoration {
+  display: none;
+  appearance: none;
+}
+
+.clear {
+  align-self: stretch;
+  height: auto;
+  background: none;
+  color: var(--muted);
+}
+
+.clear:hover {
+  background: var(--field-hover);
+  color: var(--foreground);
+}
+
+/* what is offered for what is typed (`suggestions`: an operator, its values), under the field */
+.list {
+  position: fixed;
+  z-index: var(--layer-menu);
+  max-width: calc(var(--frame-width, 100vw) - 8px);
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 4px 0;
+  background: var(--panel-solid);
+  border: 1px solid var(--stroke);
+  box-shadow: 0 8px 24px var(--shadow);
+}
+
+.option {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  width: 100%;
+  padding: 5px 10px;
+  background: none;
+  border: 0;
+  color: var(--foreground);
+  text-align: left;
+}
+
+.option[aria-selected="true"] {
+  background: var(--accent);
+}
+
+.label {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.option[aria-selected="true"] .hint {
+  color: inherit;
+}

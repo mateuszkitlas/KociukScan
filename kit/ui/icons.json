@@ -1,0 +1,828 @@
+{
+  "play": {
+    "about": "play: an outlined triangle",
+    "draw": ["<path d=\"M5 3.2v9.6L12.4 8z\"/>"]
+  },
+  "pause": {
+    "draw": [
+      "<rect x=\"4.5\" y=\"3.5\" width=\"2\" height=\"9\"/>",
+      "<rect x=\"9.5\" y=\"3.5\" width=\"2\" height=\"9\"/>"
+    ]
+  },
+  "start": {
+    "about": "to the start: a bar and a triangle pointing to it",
+    "draw": ["<path d=\"M4.5 3.5v9\"/>", "<path d=\"M12 3.5v9L6.5 8z\"/>"]
+  },
+  "undo": {
+    "draw": ["<path d=\"M3.5 6.5h6.25a3 3 0 0 1 0 6H7\"/>", "<path d=\"M6 4 3.5 6.5 6 9\"/>"]
+  },
+  "redo": {
+    "draw": ["<path d=\"M12.5 6.5H6.25a3 3 0 0 0 0 6H9\"/>", "<path d=\"M10 4l2.5 2.5L10 9\"/>"]
+  },
+  "add": {
+    "draw": ["<path d=\"M8 3v10M3 8h10\"/>"]
+  },
+  "minus": {
+    "about": "− (zoom out, less)",
+    "draw": ["<path d=\"M3 8h10\"/>"]
+  },
+  "grip": {
+    "about": "a handle a line is dragged by: two columns of dots",
+    "draw": [
+      "<circle cx=\"6\" cy=\"4\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/>",
+      "<circle cx=\"10\" cy=\"4\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/>",
+      "<circle cx=\"6\" cy=\"8\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/>",
+      "<circle cx=\"10\" cy=\"8\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/>",
+      "<circle cx=\"6\" cy=\"12\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/>",
+      "<circle cx=\"10\" cy=\"12\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/>"
+    ]
+  },
+  "more": {
+    "about": "⋯",
+    "draw": [
+      "<circle cx=\"3.5\" cy=\"8\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/>",
+      "<circle cx=\"8\" cy=\"8\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/>",
+      "<circle cx=\"12.5\" cy=\"8\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/>"
+    ]
+  },
+  "edit": {
+    "about": "edit mode: a pencil",
+    "draw": ["<path d=\"M10.6 2.6l2.8 2.8-7.9 7.9H2.7v-2.8z\"/>", "<path d=\"M9.2 4l2.8 2.8\"/>"]
+  },
+  "animate": {
+    "about": "animation mode: a play triangle in a circle (VS Code's run)",
+    "draw": ["<circle cx=\"8\" cy=\"8\" r=\"5.5\"/>", "<path d=\"M6.8 5.6v4.8L10.4 8z\"/>"]
+  },
+  "timeline": {
+    "about": "the timeline: offset bars under a playhead",
+    "draw": ["<path d=\"M2.5 4.5h6M5.5 8h8M3.5 11.5h6\"/>", "<path d=\"M10.5 2.5v11\" stroke-dasharray=\"1.5 1\"/>"]
+  },
+  "state": {
+    "about": "the state at the playhead: a list under a clock hand",
+    "draw": ["<circle cx=\"8\" cy=\"8\" r=\"5.5\"/>", "<path d=\"M8 4.5V8l2.5 1.5\"/>"]
+  },
+  "colors": {
+    "about": "the project's colours: three swatches",
+    "draw": [
+      "<circle cx=\"5.5\" cy=\"6\" r=\"2.5\"/>",
+      "<circle cx=\"10.5\" cy=\"6\" r=\"2.5\"/>",
+      "<circle cx=\"8\" cy=\"10.5\" r=\"2.5\"/>"
+    ]
+  },
+  "align": {
+    "about": "the align bar: edges with boxes against one",
+    "draw": [
+      "<path d=\"M2.5 2.5v11\"/>",
+      "<rect x=\"4.5\" y=\"4\" width=\"8\" height=\"3\"/>",
+      "<rect x=\"4.5\" y=\"9\" width=\"5\" height=\"3\"/>"
+    ]
+  },
+  "view": {
+    "about": "the view: an eye",
+    "draw": [
+      "<path d=\"M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z\"/>",
+      "<circle cx=\"8\" cy=\"8\" r=\"2\"/>"
+    ]
+  },
+  "inspector": {
+    "about": "the inspector: sliders",
+    "draw": [
+      "<path d=\"M2.5 4.5h1.5M7 4.5h6.5M2.5 8h6.5M12 8h1.5M2.5 11.5h3M8.5 11.5h5\"/>",
+      "<circle cx=\"5.5\" cy=\"4.5\" r=\"1.5\"/>",
+      "<circle cx=\"10.5\" cy=\"8\" r=\"1.5\"/>",
+      "<circle cx=\"7\" cy=\"11.5\" r=\"1.5\"/>"
+    ]
+  },
+  "loop": {
+    "about": "loop: VS Code's sync",
+    "draw": [
+      "<path d=\"M12.9 7.2A5 5 0 0 0 4.2 4.6\"/>",
+      "<path d=\"M3.1 8.8a5 5 0 0 0 8.7 2.6\"/>",
+      "<path d=\"M4 2.3v2.5h2.5\"/>",
+      "<path d=\"M12 13.7v-2.5H9.5\"/>"
+    ]
+  },
+  "record": {
+    "about": "auto-key: a record dot (filled when on)",
+    "draw": ["<circle cx=\"8\" cy=\"8\" r=\"4\"/>"]
+  },
+  "recordOn": {
+    "draw": ["<circle cx=\"8\" cy=\"8\" r=\"4\" fill=\"currentColor\"/>"]
+  },
+  "help": {
+    "draw": [
+      "<circle cx=\"8\" cy=\"8\" r=\"5.5\"/>",
+      "<path d=\"M6.3 6.4a1.75 1.75 0 1 1 2.6 1.5c-.55.32-.9.7-.9 1.3v.3\"/>",
+      "<circle cx=\"8\" cy=\"11.3\" r=\".6\" fill=\"currentColor\" stroke=\"none\"/>"
+    ]
+  },
+  "project": {
+    "about": "the project: a folder",
+    "draw": ["<path d=\"M1.5 4.5v8h13v-6.5H7.5L6 4.5z\"/>"]
+  },
+  "file": {
+    "about": "a file: a sheet with a corner folded down",
+    "draw": ["<path d=\"M3.5 1.5h6l3 3v10h-9z\"/>", "<path d=\"M9.5 1.5v3h3\"/>"]
+  },
+  "suggest": {
+    "about": "a suggestion written: a sheet with lines of text, a pencil writing at its lower right",
+    "draw": [
+      "<path d=\"M10.5 5.5v-4h-8v13h5\"/>",
+      "<path d=\"M4.5 4.5h4M4.5 7h4M4.5 9.5h2.5\"/>",
+      "<path d=\"M12.6 7.6l1.8 1.8-4.6 4.6H8v-1.8z\"/>"
+    ]
+  },
+  "files": {
+    "about": "files: three sheets one over another, the front one's corner folded down as the file's",
+    "draw": [
+      "<path d=\"M2.5 5.5h5l2 2v7h-7z\"/>",
+      "<path d=\"M7.5 5.5v2h2\"/>",
+      "<path d=\"M4.5 5.5v-2h7v9h-2\"/>",
+      "<path d=\"M6.5 3.5v-2h7v9h-2\"/>"
+    ]
+  },
+  "export": {
+    "about": "export: an arrow out of a box",
+    "draw": ["<path d=\"M9.5 2.5h4v4M13.5 2.5 8 8\"/>", "<path d=\"M11.5 9.5v4h-9v-9h4\"/>"]
+  },
+  "share": {
+    "about": "share: three dots joined, one on the left to two on the right (sent on, as a phone's share)",
+    "draw": [
+      "<circle cx=\"4\" cy=\"8\" r=\"1.75\"/>",
+      "<circle cx=\"12\" cy=\"3.5\" r=\"1.75\"/>",
+      "<circle cx=\"12\" cy=\"12.5\" r=\"1.75\"/>",
+      "<path d=\"M5.5 7.1l5-2.7M5.5 8.9l5 2.7\"/>"
+    ]
+  },
+  "eyedropper": {
+    "about": "eyedropper: a pipette, its bulb up right, its tip down left",
+    "draw": [
+      "<path d=\"M9.5 3.5 12.5 6.5\"/>",
+      "<path d=\"M11 2.5a1.5 1.5 0 0 1 2.5 2.5L12 6.5 9.5 4z\"/>",
+      "<path d=\"M10.5 5.5 4.5 11.5 3 13l-.5-.5 1.5-1.5 6-6\"/>"
+    ]
+  },
+  "explore": {
+    "about": "explore: four arrows out of the middle (pan and zoom only)",
+    "draw": [
+      "<path d=\"M8 1.5v13M1.5 8h13\"/>",
+      "<path d=\"M6 3.5 8 1.5l2 2M6 12.5l2 2 2-2M3.5 6 1.5 8l2 2M12.5 6l2 2-2 2\"/>"
+    ]
+  },
+  "selectOne": {
+    "about": "selection: a pointer (its + and −: selectAdd, selectRemove, signs)",
+    "draw": ["<path d=\"M4 2.5v10l2.8-2.6 1.9 4 1.6-.8-1.9-3.9H12z\"/>"]
+  },
+  "alignLeft": {
+    "about": "align: a line (the frame's edge or centre) and two bars against it",
+    "draw": [
+      "<path d=\"M2.5 2v12\"/>",
+      "<rect x=\"4.5\" y=\"4\" width=\"8\" height=\"3\"/>",
+      "<rect x=\"4.5\" y=\"9\" width=\"5\" height=\"3\"/>"
+    ]
+  },
+  "alignCenterX": {
+    "draw": [
+      "<path d=\"M8 2v12\"/>",
+      "<rect x=\"3.5\" y=\"4\" width=\"9\" height=\"3\"/>",
+      "<rect x=\"5\" y=\"9\" width=\"6\" height=\"3\"/>"
+    ]
+  },
+  "alignRight": {
+    "draw": [
+      "<path d=\"M13.5 2v12\"/>",
+      "<rect x=\"3.5\" y=\"4\" width=\"8\" height=\"3\"/>",
+      "<rect x=\"6.5\" y=\"9\" width=\"5\" height=\"3\"/>"
+    ]
+  },
+  "alignTop": {
+    "draw": [
+      "<path d=\"M2 2.5h12\"/>",
+      "<rect x=\"4\" y=\"4.5\" width=\"3\" height=\"8\"/>",
+      "<rect x=\"9\" y=\"4.5\" width=\"3\" height=\"5\"/>"
+    ]
+  },
+  "alignCenterY": {
+    "draw": [
+      "<path d=\"M2 8h12\"/>",
+      "<rect x=\"4\" y=\"3.5\" width=\"3\" height=\"9\"/>",
+      "<rect x=\"9\" y=\"5\" width=\"3\" height=\"6\"/>"
+    ]
+  },
+  "alignBottom": {
+    "draw": [
+      "<path d=\"M2 13.5h12\"/>",
+      "<rect x=\"4\" y=\"3.5\" width=\"3\" height=\"8\"/>",
+      "<rect x=\"9\" y=\"6.5\" width=\"3\" height=\"5\"/>"
+    ]
+  },
+  "pickElement": {
+    "about": "pointing at a part of the page: a frame open at its corner, an arrow pointing into it",
+    "draw": [
+      "<path d=\"M6.5 13.5h-3a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v3\"/>",
+      "<path d=\"M8 8l5.5 2-2.5 1-1 2.5zM11 11l2.5 2.5\"/>"
+    ]
+  },
+  "screenshot": {
+    "about": "a screenshot: a frame's four corners, a camera's lens in it",
+    "draw": [
+      "<path d=\"M1.5 5V1.5H5M11 1.5h3.5V5M14.5 11v3.5H11M5 14.5H1.5V11\"/>",
+      "<circle cx=\"8\" cy=\"8\" r=\"2.5\"/>"
+    ]
+  },
+  "check": {
+    "draw": ["<path d=\"M3 8.5l3 3 7-7\"/>"]
+  },
+  "contrast": {
+    "about": "contrast: a circle half dark, half light (a dark or light ground)",
+    "draw": [
+      "<circle cx=\"8\" cy=\"8\" r=\"5.5\"/>",
+      "<path d=\"M8 2.5a5.5 5.5 0 0 1 0 11z\" fill=\"currentColor\" stroke=\"none\"/>"
+    ]
+  },
+  "copy": {
+    "about": "copy: a sheet over another",
+    "draw": ["<rect x=\"5.5\" y=\"5.5\" width=\"8\" height=\"8\"/>", "<path d=\"M10.5 5.5v-3h-8v8h3\"/>"]
+  },
+  "terminal": {
+    "about": "terminal: a window with a prompt and a cursor",
+    "draw": ["<rect x=\"1.5\" y=\"2.5\" width=\"13\" height=\"11\"/>", "<path d=\"M4 6l2.5 2L4 10M8 10.5h4\"/>"]
+  },
+  "paste": {
+    "about": "paste: a clipboard, its clip, an arrow into it",
+    "draw": [
+      "<path d=\"M5.5 3H3.5v10.5h9V3H10.5\"/>",
+      "<rect x=\"5.5\" y=\"1.5\" width=\"5\" height=\"3\" rx=\"0.5\"/>",
+      "<path d=\"M8 6.5v5M6 9.5l2 2 2-2\"/>"
+    ]
+  },
+  "tag": {
+    "about": "a tag: a label with a hole",
+    "draw": [
+      "<path d=\"M2.5 2.5h5.5l6 6-5.5 5.5-6-6z\"/>",
+      "<circle cx=\"5.5\" cy=\"5.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/>"
+    ]
+  },
+  "search": {
+    "draw": ["<circle cx=\"7\" cy=\"7\" r=\"4.5\"/>", "<path d=\"M10.3 10.3 13.5 13.5\"/>"]
+  },
+  "trash": {
+    "draw": ["<path d=\"M2.5 4.5h11M6.5 4.5V2.5h3v2M4 4.5l.8 9h6.4l.8-9\"/>"]
+  },
+  "calendar": {
+    "draw": ["<rect x=\"2.5\" y=\"3.5\" width=\"11\" height=\"10\"/>", "<path d=\"M2.5 6.5h11M5.5 2v3M10.5 2v3\"/>"]
+  },
+  "menu": {
+    "about": "the menu: three lines",
+    "draw": ["<path d=\"M2.5 4.5h11M2.5 8h11M2.5 11.5h11\"/>"]
+  },
+  "list": {
+    "about": "a list: three rows, a dot before each (not the menu's three lines; with a plus, `addItem`)",
+    "draw": [
+      "<circle cx=\"3\" cy=\"4.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/>",
+      "<circle cx=\"3\" cy=\"8\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/>",
+      "<circle cx=\"3\" cy=\"11.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/>",
+      "<path d=\"M5.5 4.5h8M5.5 8h8M5.5 11.5h8\"/>"
+    ]
+  },
+  "turnLeft": {
+    "about": "turned to the left (a photo, a page): a ring nearly whole, its arrow at the bottom; what by in its middle (`badge`: \"90\")",
+    "draw": ["<path d=\"M13 8a5 5 0 1 0-7.14 4.52\"/>", "<path d=\"M3.9 13.43 6.4 12.78l-1.08-2.36\"/>"]
+  },
+  "turnRight": {
+    "about": "turned to the right",
+    "draw": ["<path d=\"M3 8a5 5 0 1 1 7.14 4.52\"/>", "<path d=\"M12.1 13.43 9.6 12.78l1.08-2.36\"/>"]
+  },
+  "straighten": {
+    "about": "straight again (a small turn taken off): a line come down onto the level, an arrow bringing it",
+    "draw": [
+      "<path d=\"M1.5 13.5h13\"/>",
+      "<path d=\"M1.5 13.5 8.1 8.15\" stroke-dasharray=\"1.5 1.2\"/>",
+      "<path d=\"M9.27 7.21A10 10 0 0 1 11.35 11.76\"/>",
+      "<path d=\"M9.98 10.61 11.35 11.76 12.25 10.21\"/>"
+    ]
+  },
+  "mirror": {
+    "about": "mirrored (left and right swapped): a shape and its outline either side of a dashed axis",
+    "draw": [
+      "<path d=\"M8 1.5v13\" stroke-dasharray=\"1.5 1.5\"/>",
+      "<path d=\"M6 4v8.5H2z\" fill=\"currentColor\"/>",
+      "<path d=\"M10 4v8.5h4z\"/>"
+    ]
+  },
+  "crop": {
+    "about": "cropped: the two corners of a crop's frame, crossing",
+    "draw": ["<path d=\"M4.5 1.5v10h10M1.5 4.5h10v10\"/>"]
+  },
+  "cover": {
+    "about": "covered: a block over lines of writing (what should not show)",
+    "draw": [
+      "<path d=\"M2.5 4h11M2.5 8h2M12 8h1.5M2.5 12h11\"/>",
+      "<rect x=\"5\" y=\"6\" width=\"6.5\" height=\"4\" fill=\"currentColor\"/>"
+    ]
+  },
+  "perspective": {
+    "about": "a perspective straightened: a page seen askew (a skewed quadrilateral), a small square on each corner",
+    "draw": [
+      "<path d=\"M4.5 3.5 12.5 2.5 13.5 13.5 2.5 12.5z\"/>",
+      "<path d=\"M3.5 2.5h2v2h-2zM11.5 1.5h2v2h-2zM12.5 12.5h2v2h-2zM1.5 11.5h2v2h-2z\" fill=\"currentColor\"/>"
+    ]
+  },
+  "keyboardDown": {
+    "about": "typing done (a phone's keyboard put away): a keyboard and a chevron down under it",
+    "draw": [
+      "<rect x=\"1.5\" y=\"2.5\" width=\"13\" height=\"8\"/>",
+      "<path d=\"M4 5h1M7.5 5h1M11 5h1M4 8h8\"/>",
+      "<path d=\"M6 12.5l2 2 2-2\"/>"
+    ]
+  },
+  "speak": {
+    "about": "read aloud: a speaker and its sound",
+    "draw": [
+      "<path d=\"M2.5 6h2.5l3.5-3v10l-3.5-3H2.5z\"/>",
+      "<path d=\"M10.8 5.6a3.4 3.4 0 0 1 0 4.8\"/>",
+      "<path d=\"M12.6 3.8a6 6 0 0 1 0 8.4\"/>"
+    ]
+  },
+  "previous": {
+    "about": "the previous one (a recording, a track): a bar and a triangle pointing back",
+    "draw": ["<path d=\"M4 3.5v9\"/>", "<path d=\"M12 3.5v9L5.5 8z\"/>"]
+  },
+  "stop": {
+    "about": "stop: a square",
+    "draw": ["<rect x=\"4\" y=\"4\" width=\"8\" height=\"8\"/>"]
+  },
+  "playlist": {
+    "about": "a playlist: rows and a play triangle above at the right (with a plus, `addToPlaylist`)",
+    "draw": ["<path d=\"M2.5 4.5h6M2.5 8h9M2.5 11.5h9\"/>", "<path d=\"M10.5 2v5l3.75-2.5z\"/>"]
+  },
+  "next": {
+    "about": "the next one: a triangle pointing on and a bar",
+    "draw": ["<path d=\"M12 3.5v9\"/>", "<path d=\"M4 3.5v9L10.5 8z\"/>"]
+  },
+  "download": {
+    "draw": ["<path d=\"M8 2.5v8M4.5 7 8 10.5 11.5 7\"/>", "<path d=\"M2.5 13.5h11\"/>"]
+  },
+  "saveHtml": {
+    "about": "an HTML file saved: a sheet with HTML across its lower part, a small download (arrow into a tray) at its lower right like a subscript; the sheet's edge gives way to the badge, and the letters are text (squeezed to the sheet's width) since four letters in 1 px strokes do not read",
+    "draw": [
+      "<path d=\"M1.5 1.5h7l3 3v4.5M1.5 1.5v12h6\"/>",
+      "<path d=\"M8.5 1.5v3h3\"/>",
+      "<text x=\"2.4\" y=\"10.8\" font-size=\"4.6\" font-weight=\"700\" font-family=\"Arial, Helvetica, sans-serif\" textLength=\"7.4\" lengthAdjust=\"spacingAndGlyphs\" fill=\"currentColor\" stroke=\"none\">HTML</text>",
+      "<path d=\"M12 9.5v4M10.2 11.8 12 13.6l1.8-1.8M10 15.2h4\"/>"
+    ]
+  },
+  "svgFile": {
+    "about": "an SVG file: a sheet with SVG across its lower part, the letters text as saveHtml's",
+    "draw": [
+      "<path d=\"M2.5 1.5h7l3 3v10h-10z\"/>",
+      "<path d=\"M9.5 1.5v3h3\"/>",
+      "<text x=\"3.6\" y=\"11.6\" font-size=\"4.8\" font-weight=\"700\" font-family=\"Arial, Helvetica, sans-serif\" textLength=\"7.8\" lengthAdjust=\"spacingAndGlyphs\" fill=\"currentColor\" stroke=\"none\">SVG</text>"
+    ]
+  },
+  "saveSvg": {
+    "about": "an SVG file saved: saveHtml's sheet and download badge with SVG on it",
+    "draw": [
+      "<path d=\"M1.5 1.5h7l3 3v4.5M1.5 1.5v12h6\"/>",
+      "<path d=\"M8.5 1.5v3h3\"/>",
+      "<text x=\"2.4\" y=\"10.8\" font-size=\"4.6\" font-weight=\"700\" font-family=\"Arial, Helvetica, sans-serif\" textLength=\"7\" lengthAdjust=\"spacingAndGlyphs\" fill=\"currentColor\" stroke=\"none\">SVG</text>",
+      "<path d=\"M12 9.5v4M10.2 11.8 12 13.6l1.8-1.8M10 15.2h4\"/>"
+    ]
+  },
+  "copySvg": {
+    "about": "an SVG file copied: saveHtml's sheet with SVG on it, a small copy (a sheet over another) at its lower right",
+    "draw": [
+      "<path d=\"M1.5 1.5h7l3 3v4.5M1.5 1.5v12h6\"/>",
+      "<path d=\"M8.5 1.5v3h3\"/>",
+      "<text x=\"2.4\" y=\"10.8\" font-size=\"4.6\" font-weight=\"700\" font-family=\"Arial, Helvetica, sans-serif\" textLength=\"6.6\" lengthAdjust=\"spacingAndGlyphs\" fill=\"currentColor\" stroke=\"none\">SVG</text>",
+      "<rect x=\"11.5\" y=\"11.5\" width=\"3\" height=\"3\"/>",
+      "<path d=\"M13 11.5V10h-3v3h1.5\"/>"
+    ]
+  },
+  "save": {
+    "about": "saved: a floppy disk, its shutter at the top, its label below",
+    "draw": ["<path d=\"M2.5 2.5h9l2 2v9h-11z\"/>", "<path d=\"M5 2.5v3h5v-3M4.5 13.5v-4.5h7v4.5\"/>"]
+  },
+  "mic": {
+    "about": "a recording: a microphone",
+    "draw": [
+      "<rect x=\"6\" y=\"2\" width=\"4\" height=\"7.5\" rx=\"2\"/>",
+      "<path d=\"M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2\"/>"
+    ]
+  },
+  "pitch": {
+    "about": "the pitch heard: a tuning fork",
+    "draw": ["<path d=\"M5.5 1.5v5a2.5 2.5 0 0 0 5 0v-5\"/>", "<path d=\"M8 9v5.5\"/>"]
+  },
+  "addAudio": {
+    "about": "sound added (recorded, downloaded, uploaded): a waveform's bars and a plus",
+    "draw": ["<path d=\"M2.5 6v4M5 3v10M7.5 5.5v5\"/>", "<path d=\"M12.25 5.5v5M9.75 8h5\"/>"]
+  },
+  "close": {
+    "draw": ["<path d=\"M4 4l8 8M12 4l-8 8\"/>"]
+  },
+  "logOff": {
+    "about": "logged off: a door's frame left by an arrow",
+    "draw": ["<path d=\"M9.5 5V2.5h-7v11h7V11\"/>", "<path d=\"M6 8h7.5M11 5.5 13.5 8 11 10.5\"/>"]
+  },
+  "power": {
+    "about": "power: a ring open at its top, a stem in the gap; the launcher draws it with a shorter stem and a countdown inside",
+    "draw": ["<path d=\"M4.46 4.29A5.5 5.5 0 1 0 11.54 4.29\"/>", "<path d=\"M8 1.5V6.5\"/>"]
+  },
+  "fullscreen": {
+    "about": "fullscreen: the screen's four corners",
+    "draw": ["<path d=\"M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10\"/>"]
+  },
+  "fit": {
+    "about": "made to fit: arrows out to two sides, to bars",
+    "draw": ["<path d=\"M2.5 3v10M13.5 3v10M5 8h6M6.8 6.2 5 8l1.8 1.8M9.2 6.2 11 8l-1.8 1.8\"/>"]
+  },
+  "chevronDown": {
+    "about": "more to open under it (options folded away): a chevron pointing down",
+    "draw": ["<path d=\"M4 6l4 4 4-4\"/>"]
+  },
+  "chevronUp": {
+    "about": "what is open folds back up: a chevron pointing up",
+    "draw": ["<path d=\"M4 10l4-4 4 4\"/>"]
+  },
+  "link": {
+    "about": "a value linked to another (two chain links)",
+    "draw": [
+      "<path d=\"M6.8 9.2 9.2 6.8\"/>",
+      "<path d=\"M7.4 4.6 8.6 3.4a2.4 2.4 0 0 1 3.4 3.4l-1.2 1.2\"/>",
+      "<path d=\"M8.6 11.4 7.4 12.6a2.4 2.4 0 0 1-3.4-3.4l1.2-1.2\"/>"
+    ]
+  },
+  "text": {
+    "about": "the text's size: an A at the left (its + and −: textBigger, textSmaller, signs)",
+    "draw": ["<path d=\"m1.5 13.5 3.5-10h1l3.5 10M3 9.5h5\"/>"]
+  },
+  "attachment": {
+    "about": "a file attached: a paperclip",
+    "draw": ["<path d=\"M8.5 5v5a2.5 2.5 0 0 1-5 0V3.5a1.75 1.75 0 0 1 3.5 0v6a.75.75 0 0 1-1.5 0V5\"/>"]
+  },
+  "person": {
+    "about": "a person (a singer): a head and shoulders",
+    "draw": ["<circle cx=\"8\" cy=\"5\" r=\"2.5\"/>", "<path d=\"M3.5 13.5v-1a3 3 0 0 1 3-3h3a3 3 0 0 1 3 3v1\"/>"]
+  },
+  "latin": {
+    "about": "Latin letters: an A",
+    "draw": ["<path d=\"M4 13 8 3l4 10M5.6 9h4.8\"/>"]
+  },
+  "cyrillic": {
+    "about": "Cyrillic letters: a Я",
+    "draw": [
+      "<path d=\"M11.5 3v10\"/>",
+      "<path d=\"M11.5 3H7.8a2.6 2.6 0 0 0 0 5.2h3.7\"/>",
+      "<path d=\"M8.6 8.2 4.5 13\"/>"
+    ]
+  },
+  "source": {
+    "about": "the source, what the others are made from: a dot in a ring",
+    "draw": [
+      "<circle cx=\"8\" cy=\"8\" r=\"5.5\"/>",
+      "<circle cx=\"8\" cy=\"8\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/>"
+    ]
+  },
+  "generated": {
+    "about": "made from another (generated): an arrow coming down from it and turning (↳)",
+    "draw": ["<path d=\"M4.5 2.5v6a2.5 2.5 0 0 0 2.5 2.5h6\"/>", "<path d=\"M10.5 8.5 13 11l-2.5 2.5\"/>"]
+  },
+  "transcribe": {
+    "about": "a transcription: sound (bars) becoming text (lines)",
+    "draw": ["<path d=\"M2.5 6.5v3M4.5 4.5v7M6.5 6v4\"/>", "<path d=\"M9.5 4.5h4M9.5 8h4M9.5 11.5h2.5\"/>"]
+  },
+  "comment": {
+    "about": "a comment: a speech bubble, lines in it",
+    "draw": ["<path d=\"M2.5 2.5h11v8H7.5l-3 2.5v-2.5h-2z\"/>", "<path d=\"M5 5.25h6M5 7.75h4\"/>"]
+  },
+  "answer": {
+    "about": "an answer to a question asked: a speech bubble, a question mark in it",
+    "draw": [
+      "<path d=\"M2.5 2.5h11v8H7.5l-3 2.5v-2.5h-2z\"/>",
+      "<path d=\"M6.3 5.2a1.7 1.7 0 1 1 2.4 1.5c-.5.25-.7.55-.7 1.05\"/>",
+      "<circle cx=\"8\" cy=\"9.1\" r=\".55\" fill=\"currentColor\" stroke=\"none\"/>"
+    ]
+  },
+  "reply": {
+    "about": "a reply, as a mail's: an arrow pointing back to the left, its tail curving down to the right",
+    "draw": ["<path d=\"M6.5 4 2.5 7.5l4 3.5\"/>", "<path d=\"M2.5 7.5h6a4.5 4.5 0 0 1 4.5 4.5v1\"/>"]
+  },
+  "talk": {
+    "about": "a conversation (its lines, who says each): two speech bubbles apart, one at the upper left and one answering it at the lower right (`translate`'s overlap, one behind the other)",
+    "draw": ["<path d=\"M1.5 2.5h8v5H5l-2 1.5V7.5H1.5z\"/>", "<path d=\"M6.5 9.5h8v4H13v1.5l-2-1.5H6.5z\"/>"]
+  },
+  "translate": {
+    "about": "a translation: two speech bubbles",
+    "draw": ["<path d=\"M2.5 3h6.5v5H6l-2 1.8V8H2.5z\"/>", "<path d=\"M11 6.5h2.5v5H12v1.8L10 11.5H7V10\"/>"]
+  },
+  "warning": {
+    "about": "the sync with the server went wrong: a warning triangle",
+    "draw": [
+      "<path d=\"M8 2.5 14 13.5H2z\"/>",
+      "<path d=\"M8 6.5v3.5\"/>",
+      "<circle cx=\"8\" cy=\"11.8\" r=\".6\" fill=\"currentColor\" stroke=\"none\"/>"
+    ]
+  },
+  "end": {
+    "about": "a tag's end set (at the playhead): an arrow into a bar",
+    "draw": ["<path d=\"M2.5 8h7M7 5l3 3-3 3M13 3v10\"/>"]
+  },
+  "merge": {
+    "about": "two tags made one: two lines coming together, an arrow down",
+    "draw": ["<path d=\"M3 2.5 8 8M13 2.5 8 8M8 8v5.5M5.5 11 8 13.5l2.5-2.5\"/>"]
+  },
+  "split": {
+    "about": "one made two: a line parting, an arrow down at each end",
+    "draw": ["<path d=\"M8 2.5V8M8 8l-5 5.5M8 8l5 5.5M3 10v3.5h3.5M13 10v3.5H9.5\"/>"]
+  },
+  "library": {
+    "about": "a library: books on a shelf, the last one leaning",
+    "draw": ["<path d=\"M2.5 2.5h2.5v11H2.5zM5 4h2.5v9.5H5M9 4.3l2.4-.6 2.3 9.4-2.4.6zM1.5 13.5h7\"/>"]
+  },
+  "locality": {
+    "about": "a locality (a village, a town): a house",
+    "draw": ["<path d=\"M2 8 8 2.5 14 8M3.5 7v6.5h9V7M6.5 13.5v-4h3v4\"/>"]
+  },
+  "units": {
+    "about": "the units of a country's division, one in another: a frame in a frame in a frame",
+    "draw": ["<path d=\"M1.5 1.5h13v13h-13zM4 4h8v8H4zM6.5 6.5h3v3h-3z\"/>"]
+  },
+  "region": {
+    "about": "a region: a map, folded in three",
+    "draw": ["<path d=\"m1.5 4 4.5-1.5 4 1.5 4.5-1.5v10L10 14l-4-1.5L1.5 14zM6 2.5v10M10 4v10\"/>"]
+  },
+  "place": {
+    "about": "a place (an address): a pin",
+    "draw": [
+      "<path d=\"M8 14.5S3.5 9.6 3.5 6a4.5 4.5 0 0 1 9 0c0 3.6-4.5 8.5-4.5 8.5z\"/>",
+      "<circle cx=\"8\" cy=\"6\" r=\"1.5\"/>"
+    ]
+  },
+  "note": {
+    "about": "a song: a note",
+    "draw": [
+      "<path d=\"M6.5 12V3l7-1.5v9\"/>",
+      "<circle cx=\"4.5\" cy=\"12\" r=\"2\"/>",
+      "<circle cx=\"11.5\" cy=\"10.5\" r=\"2\"/>"
+    ]
+  },
+  "cloud": {
+    "about": "a cloud (Google Drive)",
+    "draw": ["<path d=\"M4.5 12a2.5 2.5 0 0 1-.3-5 4 4 0 0 1 7.8.5 2.3 2.3 0 0 1-.5 4.5z\"/>"]
+  },
+  "duplicates": {
+    "about": "found more than once: two sheets, a sound on the one in front (not `duplicate`, a copy to make)",
+    "draw": [
+      "<rect x=\"5.5\" y=\"5.5\" width=\"8\" height=\"8\"/>",
+      "<path d=\"M10.5 5.5v-3h-8v8h3\"/>",
+      "<path d=\"M7.5 8.5v2M9.5 7.5v4M11.5 8v3\"/>"
+    ]
+  },
+  "hidden": {
+    "about": "hidden: an eye struck through",
+    "draw": [
+      "<path d=\"M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z\"/>",
+      "<circle cx=\"8\" cy=\"8\" r=\"2\"/>",
+      "<path d=\"M2.5 13.5l11-11\"/>"
+    ]
+  },
+  "arrowUp": {
+    "about": "moved up the list",
+    "draw": ["<path d=\"M8 13V3M4 7l4-4 4 4\"/>"]
+  },
+  "arrowDown": {
+    "about": "moved down the list",
+    "draw": ["<path d=\"M8 3v10M4 9l4 4 4-4\"/>"]
+  },
+  "duplicate": {
+    "about": "a copy made beside it: a sheet with a plus over another",
+    "draw": [
+      "<rect x=\"5.5\" y=\"5.5\" width=\"8\" height=\"8\"/>",
+      "<path d=\"M10.5 5.5v-3h-8v8h3M9.5 7.5v4M7.5 9.5h4\"/>"
+    ]
+  },
+  "chevronRight": {
+    "about": "folded: a chevron pointing right (open it)",
+    "draw": ["<path d=\"M6 4l4 4-4 4\"/>"]
+  },
+  "chevronLeft": {
+    "about": "a chevron pointing left (a frame's left edge dragged out)",
+    "draw": ["<path d=\"M10 4 6 8l4 4\"/>"]
+  },
+  "star": {
+    "about": "the main one",
+    "draw": ["<path d=\"M8 2.5l1.7 3.6 3.8.5-2.8 2.6.7 3.8L8 11.2l-3.4 1.8.7-3.8-2.8-2.6 3.8-.5z\"/>"]
+  },
+  "thumbDown": {
+    "about": "it does not belong (feedback: a match that is not one): a hand, its thumb down; its cuff at the right",
+    "draw": [
+      "<path d=\"M6.7 10v2.7a2 2 0 0 0 2 2l2.6-6V1.3H3.8a1.3 1.3 0 0 0-1.3 1.1l-.9 6a1.3 1.3 0 0 0 1.3 1.6zm4.6-8.7h1.8a1.5 1.5 0 0 1 1.6 1.4v4.6a1.5 1.5 0 0 1-1.6 1.3h-1.8\"/>"
+    ]
+  },
+  "hatch": {
+    "about": "hatched: a square of lines at 45°",
+    "draw": [
+      "<rect x=\"2.5\" y=\"2.5\" width=\"11\" height=\"11\"/>",
+      "<path d=\"M2.5 7.5l5-5M2.5 13.5l11-11M8.5 13.5l5-5\"/>"
+    ]
+  },
+  "thumbUp": {
+    "about": "a thumb up: the thumb down turned upside down (a pair said to be the same)",
+    "draw": [
+      "<path transform=\"matrix(1 0 0 -1 0 16)\" d=\"M6.7 10v2.7a2 2 0 0 0 2 2l2.6-6V1.3H3.8a1.3 1.3 0 0 0-1.3 1.1l-.9 6a1.3 1.3 0 0 0 1.3 1.6zm4.6-8.7h1.8a1.5 1.5 0 0 1 1.6 1.4v4.6a1.5 1.5 0 0 1-1.6 1.3h-1.8\"/>"
+    ]
+  },
+  "landscape": {
+    "about": "the screen on its side (a phone's landscape): a phone lying down, an arrow turning over it",
+    "draw": [
+      "<rect x=\"2.5\" y=\"6.5\" width=\"11\" height=\"7\" rx=\"1.5\"/>",
+      "<path d=\"M11 10h.5M4.5 4.5A4.5 4.5 0 0 1 10.5 3m0 0-1.6-1M10.5 3l-.6 1.7\"/>"
+    ]
+  },
+  "keyframe": {
+    "about": "a value not animated: an empty diamond (a keyframe to make)",
+    "draw": ["<path d=\"M8 3.5 12.5 8 8 12.5 3.5 8z\"/>"]
+  },
+  "keyframeOn": {
+    "about": "a value animated: a filled diamond",
+    "draw": ["<path d=\"M8 3.5 12.5 8 8 12.5 3.5 8z\" fill=\"currentColor\"/>"]
+  },
+  "clear": {
+    "about": "nothing there (an event that clears): a ring struck through",
+    "draw": ["<circle cx=\"8\" cy=\"8\" r=\"4.5\"/>", "<path d=\"M3.5 12.5l9-9\"/>"]
+  },
+  "loading": {
+    "about": "something under way (loading, connecting): three quarters of a ring, turning",
+    "draw": ["<path d=\"M8 2.5a5.5 5.5 0 1 1-5.5 5.5\"/>"]
+  },
+  "google": {
+    "about": "Google (its account, its sign-in): its G, a ring open at the upper right, its bar in from the right",
+    "draw": ["<path d=\"M11.9 4.1A5.5 5.5 0 1 0 13.5 8H8\"/>"]
+  },
+  "lens": {
+    "about": "the text in a photo read (Google Lens): a viewfinder's rounded frame, open at its upper right where a dot is, a lens in its middle",
+    "draw": [
+      "<path d=\"M9.5 2.5h-5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-2\"/>",
+      "<circle cx=\"8\" cy=\"8\" r=\"2.5\"/>",
+      "<circle cx=\"12.5\" cy=\"3.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/>"
+    ]
+  },
+  "print": {
+    "about": "print: a printer, a sheet going in at its top and one coming out at its front",
+    "draw": ["<path d=\"M4.5 6.5v-4h7v4\"/>", "<path d=\"M4.5 11.5h-3v-5h13v5h-3\"/>", "<path d=\"M4.5 9.5h7v5h-7z\"/>"]
+  },
+  "image": {
+    "about": "a picture: a frame, hills and the sun in it",
+    "draw": [
+      "<rect x=\"1.5\" y=\"2.5\" width=\"13\" height=\"11\"/>",
+      "<path d=\"m1.5 11.5 4-4 3.5 3.5 2-2 3.5 3.5\"/>",
+      "<circle cx=\"10.5\" cy=\"5.5\" r=\"1\"/>"
+    ]
+  },
+  "scroll": {
+    "about": "a source as it was written down: a scroll, rolled at its top, a quill over its lower corner (drawn on 24×24)",
+    "draw": [
+      "<g transform=\"scale(0.6667)\" stroke-width=\"1.5\">",
+      "  <path d=\"M6 19V5a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2h4M4 3h11a2 2 0 0 1 2 2v1M9 21H6a2 2 0 0 1-2-2M9 8h5M9 12h3\"/>",
+      "  <path d=\"M14.5 16.5c-1.5-3 1.5-8 7-9.5c-.5 5-4 8.5-7 9.5zM14.5 16.5 11.5 19.5\"/>",
+      "</g>"
+    ]
+  },
+  "sum": {
+    "about": "a summary: a sum's sign (Σ)",
+    "draw": ["<path d=\"M12.5 4.5v-2h-9L8.5 8l-5 5.5h9v-2\"/>"]
+  },
+  "sliders": {
+    "about": "settings: two sliders, their knobs",
+    "draw": [
+      "<path d=\"M1.5 4.5h4m3 0h6M1.5 11.5h7m3 0h3\"/>",
+      "<rect x=\"5.5\" y=\"3\" width=\"3\" height=\"3\"/>",
+      "<rect x=\"8.5\" y=\"10\" width=\"3\" height=\"3\"/>"
+    ]
+  },
+  "pages": {
+    "about": "pages as they are read: two side by side",
+    "draw": ["<path d=\"M1.5 3.5h6v10h-6zM8.5 3.5h6v10h-6z\"/>"]
+  },
+  "sheet": {
+    "about": "a sheet as printed, the line it is cut along across its middle",
+    "draw": ["<rect x=\"3.5\" y=\"1.5\" width=\"9\" height=\"13\"/>", "<path d=\"M1.5 8h1m2 0h2m2 0h2m2 0h2\"/>"]
+  },
+  "dice": {
+    "about": "chance (a drawing machine): a die showing five",
+    "draw": [
+      "<rect x=\"2.5\" y=\"2.5\" width=\"11\" height=\"11\" rx=\"1.5\"/>",
+      "<circle cx=\"5.5\" cy=\"5.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/>",
+      "<circle cx=\"10.5\" cy=\"5.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/>",
+      "<circle cx=\"8\" cy=\"8\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/>",
+      "<circle cx=\"5.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/>",
+      "<circle cx=\"10.5\" cy=\"10.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/>"
+    ]
+  },
+  "people": {
+    "about": "people (a group of them): one in front, another behind at the right",
+    "draw": [
+      "<circle cx=\"6\" cy=\"5\" r=\"2.5\"/>",
+      "<path d=\"M1.5 13.5v-1a3 3 0 0 1 3-3h3a3 3 0 0 1 3 3v1\"/>",
+      "<path d=\"M10.5 2.6a2.5 2.5 0 0 1 0 4.8M12.5 9.7a3 3 0 0 1 2 2.8v1\"/>"
+    ]
+  },
+  "upload": {
+    "about": "from this device (files sent up): an arrow up out of a tray, download's turned over",
+    "draw": ["<path d=\"M8 10.5v-8M4.5 6 8 2.5 11.5 6\"/>", "<path d=\"M2.5 13.5h11\"/>"]
+  },
+  "send": {
+    "about": "sent (a message): a paper plane flying to the right, as a messenger's send button, its tail notched and its fold from the notch",
+    "draw": ["<path d=\"M14.5 8 2 2.5 4.5 8 2 13.5zM4.5 8H9\"/>"]
+  },
+  "sync": {
+    "about": "the sync between this device and the computer (ui/SyncButton.tsx; not `loop`, a toolbar's own): an arrow coming down at the left, one going up at the right, its state in the corner",
+    "draw": ["<path d=\"M5.5 2.5v11M3 11l2.5 2.5L8 11M10.5 13.5v-11M8 5l2.5-2.5L13 5\"/>"]
+  },
+  "syncOff": {
+    "about": "kept out of a sync: the sync's arrows struck through",
+    "draw": ["<path d=\"M5.5 2.5v11M3 11l2.5 2.5L8 11M10.5 13.5v-11M8 5l2.5-2.5L13 5\"/>", "<path d=\"M2 2l12 12\"/>"]
+  },
+  "pulse": {
+    "about": "a state at a glance (the launcher's Status tab): a pulse's line across",
+    "draw": ["<path d=\"M1.5 8.5h3l1.5-4 3 8 2-5.5 1 1.5h2.5\"/>"]
+  },
+  "chip": {
+    "about": "work under way on a computer (the launcher's Computation tab): a chip, its pins on all four sides",
+    "draw": [
+      "<rect x=\"4.5\" y=\"4.5\" width=\"7\" height=\"7\"/>",
+      "<path d=\"M6.5 2v2.5M9.5 2v2.5M6.5 11.5V14M9.5 11.5V14M2 6.5h2.5M2 9.5h2.5M11.5 6.5H14M11.5 9.5H14\"/>"
+    ],
+    "variants": {
+      "turning": {
+        "turn": "ring"
+      }
+    }
+  },
+  "overview": {
+    "about": "sums at a glance (the launcher's Overview tab): a bar chart's columns on a base line",
+    "draw": ["<path d=\"M1.5 14.5h13M3.5 14V9.5M6.5 14V4M9.5 14V7M12.5 14V2.5\"/>"]
+  },
+  "claude": {
+    "about": "Claude (a session of Claude's): a spark, eight rays out of its middle, the middle left open",
+    "draw": [
+      "<path d=\"M8 2v3.5M8 10.5V14M2 8h3.5M10.5 8H14M3.75 3.75l2.5 2.5M9.75 9.75l2.5 2.5M12.25 3.75l-2.5 2.5M6.25 9.75l-2.5 2.5\"/>"
+    ]
+  },
+  "disk": {
+    "about": "a disk's room (the status bar's /home): a drive's box, a light and a slot at its front",
+    "draw": [
+      "<rect x=\"1.5\" y=\"4.5\" width=\"13\" height=\"7\" rx=\"1\"/>",
+      "<path d=\"M4 9.5h5\"/>",
+      "<circle cx=\"12\" cy=\"9.5\" r=\".8\" fill=\"currentColor\" stroke=\"none\"/>"
+    ]
+  },
+  "history": {
+    "about": "what was done (a history): a clock, an arrow turning back round it",
+    "draw": ["<path d=\"M2.8 6.5A5.5 5.5 0 1 1 2.5 8\"/>", "<path d=\"M2.5 3.5v3h3M8 5v3l2 1.5\"/>"]
+  },
+  "later": {
+    "about": "put off till later: a clock, an arrow down beside it to the end of the line",
+    "draw": [
+      "<circle cx=\"6.5\" cy=\"6.5\" r=\"4.5\"/>",
+      "<path d=\"M6.5 4v2.5l1.7 1.2M12.5 8.5v5M10.5 11.5l2 2 2-2\"/>"
+    ]
+  },
+  "rebase": {
+    "about": "a branch rebased (onto main): main's line, a branch off its top, an arrow bringing it up there",
+    "draw": [
+      "<path d=\"M4.5 13.5V4M4.5 6.5l5-4M12 13.5V7M10 9l2-2 2 2\"/>",
+      "<circle cx=\"4.5\" cy=\"3\" r=\"1.25\" fill=\"currentColor\" stroke=\"none\"/>"
+    ]
+  },
+  "stretchStart": {
+    "about": "a stretch begun here (at a playhead): a bracket opening, an arrow on from it",
+    "draw": ["<path d=\"M6 3H3.5v10H6M7.5 8h6M11 5.5 13.5 8 11 10.5\"/>"]
+  },
+  "stretchEnd": {
+    "about": "a stretch ended here (its End here): an arrow up to a bracket closing, `stretchStart` turned round",
+    "draw": ["<path d=\"M10 3h2.5v10H10M2.5 8h6M6 5.5 8.5 8 6 10.5\"/>"]
+  },
+  "markStretch": {
+    "about": "a stretch marked by a drag: brackets at both ends, an arrow between them both ways",
+    "draw": ["<path d=\"M4.5 3h-2v10h2M11.5 3h2v10h-2M5.5 8h5M7 6.5 5.5 8 7 9.5M9 6.5l1.5 1.5L9 9.5\"/>"]
+  },
+  "run": {
+    "about": "may move (AI may animate a drawing): a running figure, leaning forward",
+    "draw": [
+      "<circle cx=\"10\" cy=\"2.8\" r=\"1.5\"/>",
+      "<path d=\"M9 5.5 7 9.5l2.5 1.5-1 3.5\"/>",
+      "<path d=\"M7 9.5 5.5 12 3 12.5\"/>",
+      "<path d=\"M4.5 7 6.5 5.5H9l1.5 2 2 .5\"/>"
+    ]
+  },
+  "brush": {
+    "about": "the accent colour: a paintbrush, its tip in the accent",
+    "draw": [
+      "<ellipse cx=\"11\" cy=\"5\" rx=\"3.6\" ry=\"1.3\" transform=\"rotate(-45 11 5)\"/>",
+      "<path d=\"M5.49 8.82L7.25 7.33Q7.61 6.98 7.96 7.33L8.67 8.04Q9.02 8.39 8.67 8.75L7.18 10.51\"/>",
+      "<path d=\"M5.49 8.82C5.1 9.4 4.95 10.35 4.6 10.8C3.9 11.5 3.1 11.9 2.2 11.6C3.2 12.6 4.6 12.5 5.6 11.9C6.25 11.51 6.8 11 7.18 10.51Z\" fill=\"currentColor\"/>"
+    ]
+  }
+}

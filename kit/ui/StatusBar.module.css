@@ -1,0 +1,108 @@
+/* one line, always: a second line would make what is above it lower (a stage that changes its size makes its canvas
+   anew); the right list is cut short first */
+.bar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px 20px;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 5px 12px;
+  border-top: 1px solid var(--stroke);
+  background: var(--panel-solid);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.item {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.item[data-warn] {
+  color: var(--warn);
+}
+
+/* the sync wanting to be seen (ui/SyncButton.tsx): brighter than the bar, not red — its sign's corner says how */
+.item[data-attention] {
+  color: var(--foreground);
+}
+
+/* an item that is pressed: as plain as the rest, its sign and its words in a line as an item's (one with a window,
+   a PopoverButton, is this alone; its words in an element of their own, as Popover.module.css says) */
+.press {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.press:hover {
+  color: var(--foreground);
+}
+
+/* a press that is asked for (a sign-in, say) */
+.signIn {
+  color: var(--linen);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.press > svg {
+  flex: none;
+}
+
+/* the right list: after all the room the left one leaves, given up first (its last item cut short) */
+.right {
+  display: flex;
+  flex: 0 1 auto;
+  gap: 4px 20px;
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+}
+
+.right > :last-child {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.right > :last-child > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* a phone: what matters most, room for the home indicator, the rounded corners kept empty (the row at least as tall,
+   padded in from them) */
+.bar[data-narrow] {
+  gap: 2px 12px;
+  padding-right: max(12px, var(--safe-right), var(--corner-bottom-right));
+  padding-bottom: max(5px, var(--safe-bottom));
+  padding-left: max(12px, var(--safe-left), var(--corner-bottom-left));
+  min-height: max(var(--corner-bottom-left), var(--corner-bottom-right));
+}
+
+.bar[data-narrow] .right {
+  gap: 2px 12px;
+}
+
+.bar[data-narrow] [data-wide] {
+  display: none;
+}
+
+/* the disk's room (ui/StatusBar.tsx): short enough to stay whole; the app's own last item is the one cut */
+.right > [data-part="disk"] {
+  flex: none;
+}

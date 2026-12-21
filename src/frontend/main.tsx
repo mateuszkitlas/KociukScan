@@ -1,14 +1,11 @@
 // The page's start: connected to the service (backend.ts: Electron's bridge, or HTTP in the launcher, where the kit's
-// error reporting, dev reload and traffic count come too), drawn as the device has it (the layout), then the app
+// error reporting and dev reload come too), drawn as the device has it (the layout), then the app
 // (App.tsx); a file dropped outside the drop zones never replaces the page.
 import {type ReactNode, StrictMode} from "react";
 import {createRoot} from "react-dom/client";
 import {installDevReload} from "../../kit/client/devReload.ts";
 import {installErrorReporting} from "../../kit/client/errors.ts";
 import {installLayout} from "../../kit/client/layout.ts";
-import {appKey} from "../../kit/client/server.ts";
-import {installTraffic} from "../../kit/client/traffic.ts";
-import {startUsage} from "../../kit/client/usage.ts";
 import {App} from "./App.tsx";
 import {backend, connect} from "./backend.ts";
 import {view} from "./view.ts";
@@ -40,10 +37,6 @@ if (backend().kind === "web") {
   // in the launcher: the errors of every device to the computer, and a phone's page kept when the socket drops
   installErrorReporting();
   installDevReload();
-  // what the page fetches from the computer counted (the main menu's Traffic…)
-  installTraffic();
-  // how the interface is used, for deciding what to change (`pnpm usage`)
-  startUsage({storageKey: appKey("usage", "kociukscan")});
 }
 
 draw(<App key="ready" {...props} />);

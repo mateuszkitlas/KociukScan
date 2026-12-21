@@ -1,0 +1,98 @@
+/* the notices' corner: the frame's lower right (the frame's size, client/layout.ts: not the window's, which a page
+   wider than a phone's screen makes bigger), above the bars along its bottom (--lift, ui/Notices.tsx) or else its
+   safe area and rounded corner; the newest lowest. Only the notices themselves take presses */
+.stack {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: var(--frame-width, 100vw);
+  height: var(--frame-height, 100dvh);
+  z-index: var(--layer-notice, 1050);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: max(12px, var(--safe-top, 0px)) max(12px, calc(var(--safe-right, 0px) + 8px))
+    max(12px, calc(var(--lift, 0px) + 8px), calc(var(--safe-bottom, 0px) + 8px), var(--corner-bottom-right, 0px))
+    max(12px, calc(var(--safe-left, 0px) + 8px));
+  pointer-events: none;
+}
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: min(360px, 100%);
+  padding: 8px 12px 8px 10px;
+  background: var(--panel-solid);
+  border: 1px solid var(--stroke);
+  box-shadow: 0 8px 24px var(--shadow);
+  color: var(--foreground);
+  font-size: 13px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  cursor: default;
+  pointer-events: auto;
+  animation: come 160ms ease-out;
+  /* as long as LEAVE_MS (ui/notify.ts) */
+  transition:
+    opacity 200ms ease-in,
+    transform 200ms ease-in;
+}
+
+/* the sign that it was done */
+.notice > svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--ok);
+}
+
+.notice[data-leaving] {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+/* one offering an action: its sign a warning, its button at the right, centred on the text's lines */
+.notice:has(> button) {
+  align-items: center;
+  padding-block: 4px;
+}
+
+.notice:has(> button) > svg {
+  margin-top: 0;
+  color: var(--accent);
+}
+
+/* its words, wrapped where they must */
+.text {
+  min-width: 0;
+}
+
+/* the user's own (what was copied): a little bolder than the words around it */
+.value {
+  font-weight: 400;
+}
+
+@keyframes come {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice {
+    animation-name: fade;
+  }
+
+  .notice[data-leaving] {
+    transform: none;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}

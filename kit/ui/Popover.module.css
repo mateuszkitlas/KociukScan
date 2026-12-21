@@ -1,0 +1,105 @@
+/* a plain button that opens a window (a status bar's item): a sign and its words in a line — the words in an element
+   of their own (a bare text beside a sign is not seen by css/base.css, which would make the button a square of an icon
+   alone, the words spilling over what is beside it) */
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.button:hover {
+  color: var(--foreground);
+}
+
+.window {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--layer-popover);
+  width: min(400px, calc(var(--frame-width, 100vw) - 8px));
+  max-height: calc(var(--frame-height, 100dvh) * 0.7);
+  overflow: auto;
+  padding: 8px 12px 10px;
+  background: var(--panel-solid);
+  border: 1px solid var(--stroke);
+  color: var(--foreground);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-variant-numeric: normal;
+  white-space: normal;
+  box-shadow: 0 8px 24px var(--shadow);
+}
+
+.window h3 {
+  margin: 8px 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* a phone (`useNarrow`, as a dialog's fullOnPhone): the whole screen, its name and a close button in a bar at the top,
+   the window filling the rest; the frame's size (a keyboard up where the browser does not make the page smaller for
+   it: what shows above it, client/layout.ts), its safe areas and rounded corners kept empty */
+.full {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--layer-popover);
+  display: flex;
+  flex-direction: column;
+  width: var(--frame-width, 100vw);
+  height: var(--frame-height, 100dvh);
+  padding: max(var(--safe-top), var(--corner-top-left), var(--corner-top-right))
+    max(var(--safe-right), var(--corner-top-right), var(--corner-bottom-right))
+    max(var(--safe-bottom), var(--corner-bottom-left), var(--corner-bottom-right))
+    max(var(--safe-left), var(--corner-top-left), var(--corner-bottom-left));
+  background: var(--panel-solid);
+  color: var(--foreground);
+  font-family: var(--font-body);
+}
+
+.fullBar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding-left: 14px;
+  border-bottom: 1px solid var(--stroke);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.fullClose {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+}
+
+/* the window itself, as it is at a button (an app's windowClass: its padding kept), filling what is under the bar */
+.window[data-full] {
+  position: static;
+  flex: 1;
+  width: auto;
+  min-height: 0;
+  max-height: none;
+  overscroll-behavior: contain;
+  border: 0;
+  box-shadow: none;
+}

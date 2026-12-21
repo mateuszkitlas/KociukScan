@@ -1,0 +1,110 @@
+.toolbar {
+  /* every control's height */
+  --tool: 28px;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  /* the screen's safe areas and rounded corners kept empty (css/base.css) */
+  /* as much at its sides as above and below its controls */
+  padding: max(3px, var(--safe-top)) max(3px, var(--safe-right), var(--corner-top-right)) 3px
+    max(3px, var(--safe-left), var(--corner-top-left));
+  border-bottom: 1px solid var(--stroke);
+  background: var(--panel-solid);
+}
+
+/* the app's bar at the top stays in sight while the page scrolls under it, the main menu with it */
+.toolbar:not([data-bottom], [data-inner]) {
+  position: sticky;
+  top: 0;
+  z-index: var(--layer-toolbar);
+}
+
+/* a phone's, docked at the screen's bottom (ui/Toolbar.tsx): over the room #root keeps empty for it */
+.toolbar[data-docked] {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: var(--layer-toolbar);
+}
+
+.toolbar[data-narrow] {
+  gap: 2px;
+}
+
+/* at the bottom: the screen's top is kept by what is above */
+.toolbar[data-bottom] {
+  padding: 3px max(3px, var(--safe-right)) 3px max(3px, var(--safe-left));
+  border-top: 1px solid var(--stroke);
+  border-bottom: 0;
+}
+
+.toolbar[data-lowest] {
+  padding-right: max(3px, var(--safe-right), var(--corner-bottom-right));
+  padding-bottom: max(3px, var(--safe-bottom));
+  padding-left: max(3px, var(--safe-left), var(--corner-bottom-left));
+}
+
+/* a widget's own (a tab's, over what it shows): inside the window, no screen edges to keep (after the rules above, so
+   these win) */
+.toolbar[data-inner] {
+  padding: 4px 8px;
+}
+
+/* never squeezed: the row scrolls */
+.toolbar[data-scroll] {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.toolbar[data-scroll] > * {
+  flex-shrink: 0;
+}
+
+/* a bar with the main menu scrolls rather than push it off a narrow or scaled-up screen: its controls shrink first */
+.toolbar:has([data-part="main-menu"]) {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* the main menu (ui/MainMenu.tsx, the bar's last) stays at the right while the rest scrolls under it */
+.toolbar:has([data-part="main-menu"]) [data-part="main-menu"],
+.toolbar[data-scroll] [data-part="main-menu"] {
+  display: flex;
+  position: sticky;
+  right: 0;
+  flex-shrink: 0;
+  gap: inherit;
+  background: var(--panel-solid);
+}
+
+.title {
+  margin-right: 10px;
+  font-weight: 500;
+  font-size: 12px;
+  letter-spacing: 0.45em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.title::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 4px;
+  background: var(--accent);
+  vertical-align: middle;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.separator {
+  align-self: stretch;
+  width: 1px;
+  margin: 6px 3px;
+  background: var(--stroke);
+}

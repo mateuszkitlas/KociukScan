@@ -1,10 +1,9 @@
 # KociukScan
 
 An app for scanning books on a flatbed scanner (or with a camera: a phone's, a computer's) and turning the scans into a
-clean PDF or DjVu. It runs two ways, the same app both: as a desktop app (Electron), and in the
-[launcher](https://github.com/mateuszkitlas/app-kit) of app-kit, from the computer's browser and from a phone (an
-app on its home screen), whose camera is then its scanner. Built with Electron, React and TypeScript, and the user interface of
-[app-kit](https://github.com/mateuszkitlas/app-kit) (in `kit/`, a git submodule): its toolbar,
+clean PDF or DjVu. It runs two ways, the same app both: as a desktop app (Electron), and as a
+local web server, from the computer's browser and from a phone (an app on its home screen), whose camera is then its
+scanner. Built with Electron, React and TypeScript, and a copy of the author's own UI library (in `kit/`): its toolbar,
 buttons, icons, selects, dialogs, status bar and look. Scanning goes through
 [scanner-to-buffer](https://github.com/mateuszkitlas/scanner-to-buffer), image
 processing through [sharp](https://sharp.pixelplumbing.com/), PDF output through
@@ -24,7 +23,7 @@ input through [Poppler](https://poppler.freedesktop.org/).
 - **Crop** with one frame size for the whole book. You move the frame on each page,
   and a page without its own position inherits it from the page two before, so left
   and right pages line up.
-- **Perspective**: a page photographed at an angle made a rectangle, as app-kit's photo editor does it (the
+- **Perspective**: a page photographed at an angle made a rectangle (the
   toolbar's Perspective: its four corners dragged to the page's, then Straighten); its turn, crop and contrast are then
   the rectangle's. The image is kept as it came, so it can be marked again or put back as it came.
 - **Contrast** correction for the whole book.
@@ -50,10 +49,10 @@ next start.
   - Windows: WIA
   - macOS: see the scanner-to-buffer README
 
-## In the launcher, and on a phone
+## In a browser, and on a phone
 
-The launcher (app-kit's `launcher/`, `node launcher/main.ts add /home/kit/projects/kociukscan` in its checkout) runs
-the app's Vite server (`pnpm dev`, `kit/scripts/dev.mjs`) at `/kociukscan/`, behind its one port and tunnel. The
+`pnpm dev` runs the app's Vite server, at `/kociukscan/`. The author's launcher (a program of their own, not needed
+here) starts the same server with `kit/scripts/dev.mjs` and puts it behind one port and a tunnel with a sign-in. The
 page is the desktop app's, and the server runs the same work (`src/server/routes.ts` over `src/backend/service.ts`):
 the book is kept on the computer in `data/book/` (the Electron app's stays in `dist/tmp/`), the scanners are the
 computer's, imports are sent to it as they are read from the device's disk and imported there, and an export is
@@ -73,18 +72,16 @@ app is set (its JPEG as it is). The crop frame is dragged with a finger.
 ## Getting started
 
 ```bash
-git submodule update --init   # the kit, in kit/
 pnpm install
 pnpm build
 pnpm start
 ```
 
-For the launcher's way, by hand: `pnpm dev` (the Vite server on the first free port from 3000, at
-`/kociukscan/`). For the Electron app: `pnpm build` type-checks and makes three builds with Vite (`vite.config.ts`): the window's page in
+In a browser: `pnpm dev` (the Vite server; it prints its address, under `/kociukscan/`). For the Electron app: `pnpm build` type-checks and makes three builds with Vite (`vite.config.ts`): the window's page in
 `dist/renderer/`, the main process `dist/main.js`, and `dist/preload.cjs`, the only way the page reaches the
 main process (it has no Node of its own). During development, run `pnpm watch` in one terminal and
-`pnpm start` in another; restart the app to pick up changes. `pnpm lint` lints with the kit's ESLint and
-Prettier settings, `pnpm typecheck` checks the types.
+`pnpm start` in another; restart the app to pick up changes. `pnpm lint` lints (ESLint and Prettier),
+`pnpm typecheck` checks the types, `pnpm test` runs the tests, `pnpm knip` looks for unused code.
 
 If Electron stops at once with "The SUID sandbox helper binary was found, but is not configured correctly",
 give its sandbox helper to root once:
@@ -95,7 +92,7 @@ sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
 ```
 
 Scanned pages, their thumbnails and the project file (`book.json`) are stored in `dist/tmp/` (the Electron app) or
-`data/book/` (the launcher's server).
+`data/book/` (the web server).
 
 ## Usage
 
@@ -133,12 +130,17 @@ Fullscreen, the keyboard's shortcuts and the launcher (from the Electron app: in
 ```
 src/backend   the work on the computer (service.ts: scanning, import, export, the book) and the Electron app's main
               process and preload around it
-src/server    the same service as the launcher's server's API (routes over HTTP, events, uploads, downloads)
+src/server    the same service as the web server's API (routes over HTTP, events, uploads, downloads)
 src/frontend  React UI (the Electron window, a browser, a phone), made of the kit's components; backend.ts
               reaches the computer either way
 src/native    types and helpers shared by both sides
-kit           app-kit (git submodule): the UI components, styles, fonts, TypeScript and ESLint settings
+kit           a copy of the author's own UI library, only what this app uses: the UI components, styles, fonts (OFL),
+              the web server's small API, TypeScript and ESLint settings
 static        the window's icon and the font PDFKit needs, copied next to the main process
 index.html    the window's page
 public        the web manifest and icons (an app on a phone's home screen)
 ```
+
+## License
+
+[ISC](LICENSE). The fonts in `kit/css/fonts/` are under the SIL Open Font License (their OFL files beside them).

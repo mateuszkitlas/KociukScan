@@ -1,0 +1,318 @@
+/* the main menu's panel (MainMenu.tsx): a native modal dialog at the window's right edge, the whole height; a phone's
+   the whole screen; over everything (the browser's top layer), the page behind it dimmed */
+/* drawn at the interface's size (the View menu's, client/layout.ts): the browser's top layer, where a modal <dialog>
+   is, is outside the body that size scales, so the panel is zoomed by it itself (a length and a viewport's unit grow
+   with it, a percentage does not: the width is the window's divided by it, or a percentage of it, which a page's own
+   CSS zoom (the launcher's) does not grow either) */
+.panel {
+  zoom: var(--ui-scale, 1);
+  inset: 0 0 0 auto;
+  width: min(360px, calc(100vw / var(--ui-scale, 1)));
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  background: var(--panel-solid);
+  border: 0;
+  border-left: 1px solid var(--stroke);
+  color: var(--foreground);
+  box-shadow: -16px 0 48px var(--shadow);
+}
+
+.panel::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+@media (max-width: 600px) {
+  .panel {
+    width: 100%;
+    border-left: 0;
+  }
+}
+
+/* the page pinch-zoomed on a phone: over the whole of what the screen shows, at its unzoomed size (ui/pinch.ts) */
+.panel[data-pinched] {
+  inset: 0;
+  width: 100%;
+  border-left: 0;
+  transform-origin: 0 0;
+  transform: translate(var(--pinch-x), var(--pinch-y)) scale(var(--pinch-unscale));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel[open] {
+    animation: slide-in 160ms ease-out;
+  }
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 4px 0 16px;
+  border-bottom: 1px solid var(--stroke);
+}
+
+.head h2 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.close {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 0 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* a submenu: a section under its name */
+.section {
+  padding: 10px 16px 12px;
+  border-bottom: 1px solid var(--stroke);
+}
+
+.subsection {
+  margin-top: 10px;
+}
+
+.heading {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.subsection .heading {
+  letter-spacing: 0.08em;
+}
+
+/* an action: a row the panel's width (in a section, as wide as the section) */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 16px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.section .row {
+  margin: 0 -16px;
+  width: calc(100% + 32px);
+}
+
+/* where a row meets a line or buttons, 6px between them, above it as below (Fullscreen, between its section's line
+   and a separator, had none above and 6px below), as a separator (.rule) and the panel's top (.body) give it: its
+   ground, hovered or focused, never touches them. Rows one after another touch; a heading keeps its own room (nearer
+   to what it names than to what is above it) */
+/* after a section's line (a separator right there is not drawn: .section + .rule), after a part's buttons */
+.section + .row,
+.section + .rule + .row,
+.subsection:has(> .choices:last-child) + .row {
+  margin-top: 6px;
+}
+
+/* a section ending in a row (its own, or its last part's): its line as far below the row as the next row is */
+.section:has(
+  > :is(.row, [role="radiogroup"]):last-child,
+  > .subsection:last-child > :is(.row, [role="radiogroup"]):last-child
+) {
+  padding-bottom: 6px;
+}
+
+.row:hover:not(:disabled),
+.row:focus-visible {
+  background: var(--field-hover);
+}
+
+.row:disabled {
+  opacity: 0.45;
+}
+
+.hint {
+  margin-left: auto;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+/* on or off: a switch at the row's right, square like the check boxes (css/base.css): its track and its knob */
+.switch {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 16px;
+  margin-left: auto;
+  background: var(--field);
+  border: 1px solid var(--stroke);
+}
+
+.hint + .switch {
+  margin-left: 8px;
+}
+
+.switch::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 10px;
+  height: 10px;
+  background: var(--muted);
+  content: "";
+  transition: left 120ms;
+}
+
+.switch[data-on] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.switch[data-on]::after {
+  left: 16px;
+  background: var(--linen);
+}
+
+/* one of a few to take: a row of buttons, touching, the one taken in the accent */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 12px;
+  background: var(--field);
+  border: 1px solid var(--stroke);
+  color: inherit;
+  font-size: 12.5px;
+}
+
+.choice + .choice {
+  margin-left: -1px;
+}
+
+.choice:hover:not(:disabled) {
+  background: var(--field-hover);
+}
+
+.choice[aria-pressed="true"] {
+  position: relative;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--linen);
+}
+
+/* a separator: a line, unless a section's own is there already */
+.rule {
+  margin: 6px 0;
+  border: 0;
+  border-top: 1px solid var(--stroke);
+}
+
+.section + .rule,
+.rule:first-child {
+  display: none;
+}
+
+/* the one taken of a few, in a row each: a dot */
+.dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+}
+
+.dot[data-on] {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--panel-solid);
+}
+
+/* the ☰, as if it were the toolbar's own item (a toolbar that scrolls keeps it at its right: Toolbar.module.css) */
+.place {
+  display: contents;
+}
+
+/* a section of tiles (MainMenu.tsx Tiles): each an icon over its label, side by side, touching, as wide as each other */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 72px;
+  padding: 8px 6px;
+  background: var(--field);
+  border: 1px solid var(--stroke);
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.tile + .tile {
+  margin-left: -1px;
+}
+
+.tile:hover:not(:disabled),
+.tile:focus-visible {
+  background: var(--field-hover);
+}
+
+.tile:disabled {
+  opacity: 0.5;
+}
+
+.tile > svg {
+  width: 20px;
+  height: 20px;
+}
