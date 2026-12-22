@@ -1,6 +1,6 @@
-// The Electron app's endpoints: the service (service.ts) with the book in dist/tmp, the system's dialogs for where
-// an export goes and which files to import, a file the page made imported (a camera's photo), the export opened when
-// written, and the window closed.
+// The Electron app's endpoints: the service (service.ts) with the book in dist/tmp, the system's dialog for where
+// an export goes, a file the page made imported (a camera's photo), the export opened when written, and the window
+// closed.
 import {promises as fs} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -8,7 +8,7 @@ import {dialog, ipcMain, webContents} from "electron";
 import open from "open";
 import type {ExportFormat} from "../native/types.ts";
 import {registerEndpoints, type AnyFun, type SRecord} from "../native/utils.ts";
-import {extensionOf, importFormats} from "./import.ts";
+import {extensionOf} from "./import.ts";
 import type {ImportSource} from "../native/stats.ts";
 import {createService} from "./service.ts";
 
@@ -27,22 +27,6 @@ const askWhere = async (format: ExportFormat) => {
   return canceled ? undefined : filePath;
 };
 
-/** the files to import, chosen in the system's dialog */
-const askFiles = async () => {
-  const all = Object.values(importFormats).flat();
-  const {canceled, filePaths} = await dialog.showOpenDialog({
-    title: "Import pages",
-    properties: ["openFile", "multiSelections"],
-    filters: [
-      {name: "PDF, DjVu or images", extensions: [...all, ...all.map((e) => e.toUpperCase())]},
-      {name: "PDF", extensions: importFormats.pdf},
-      {name: "DjVu", extensions: importFormats.djvu},
-      {name: "Images", extensions: importFormats.image},
-    ],
-  });
-  return canceled ? [] : filePaths;
-};
-
 const endpoints = async (app: Electron.App) => {
   // dist/: the book in dist/tmp, the font beside the main process
   const root = app.getAppPath();
@@ -54,11 +38,6 @@ const endpoints = async (app: Electron.App) => {
   });
   return {
     ...service,
-    /** pages from files (none given: chosen in the system's dialog) */
-    importFiles: async (paths?: string[], from: ImportSource = "file") => {
-      const files = paths?.length ? paths : await askFiles();
-      return files.length ? service.importFiles(files, from) : [];
-    },
     /** a file the page made, which is nowhere on this computer (a camera's photo), imported: written into a folder of
      * its own a moment, by its kind (the name's extension; the rest of it not used) */
     importBytes: async (name: string, bytes: Uint8Array, from: ImportSource = "file") => {

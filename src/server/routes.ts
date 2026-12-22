@@ -138,23 +138,24 @@ export const kociukscanRoutes = (data: string, fontPath: string): Route[] => {
     if (!name) return false;
     if (request.method !== "POST") return answer(response, 405, {error: "POST"});
     if (!(callable as readonly string[]).includes(name)) return answer(response, 404, {error: `no ${name} here`});
-    const args = await readJsonBody(request, BODY_LIMIT);
+    const body = await readJsonBody(request, BODY_LIMIT);
+    const args: unknown[] = Array.isArray(body) ? body : [];
     // a book's pages are named by numbers, which become files' names (src/native/utils.ts idToPng): nothing else
-    if (name === "setBook" && !pagesNumbered(Array.isArray(args) ? args[0] : null)) {
+    if (name === "setBook" && !pagesNumbered(args[0])) {
       return answer(response, 400, {error: "a book's pages, each with a whole number as its id"});
     }
-    if (name === "setBook" && !dpiNumbered(Array.isArray(args) ? args[0] : null)) {
+    if (name === "setBook" && !dpiNumbered(args[0])) {
       return answer(response, 400, {error: "a book's resolution, a number"});
     }
     // the format becomes the export's file name (Book.<format>): one of the formats, never a path out of exports/
-    if (name === "exportBook" && !(Array.isArray(args) && Object.hasOwn(exportTypes, args[0]))) {
+    if (name === "exportBook" && !Object.hasOwn(exportTypes, String(args[0]))) {
       return answer(response, 400, {error: "pdf or djvu"});
     }
-    if ((name === "scanOne" || name === "scanMany") && !deviceNamed(Array.isArray(args) ? args[0] : undefined)) {
+    if ((name === "scanOne" || name === "scanMany") && !deviceNamed(args[0])) {
       return answer(response, 400, {error: "a scanner's name"});
     }
     const endpoint = (await service)[name as (typeof callable)[number]] as (...args: unknown[]) => unknown;
-    const value = await endpoint(...(Array.isArray(args) ? args : []));
+    const value = await endpoint(...args);
     if (name === "exportBook" && value) {
       // where it is on this computer is not the page's: it downloads it by name
       const {file, bytes, pages} = value as {file: string; bytes: number; pages: number};

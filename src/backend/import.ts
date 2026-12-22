@@ -28,7 +28,7 @@ export interface ImportJob {
   progress: (progress: ImportProgress) => void;
 }
 
-export const importFormats = {
+const importFormats = {
   pdf: ["pdf"],
   djvu: ["djvu", "djv"],
   image: ["png", "jpg", "jpeg", "tif", "tiff", "webp", "gif", "avif"],

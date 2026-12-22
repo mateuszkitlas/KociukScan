@@ -8,7 +8,7 @@ import type {Bridge} from "../backend/preload.ts";
 import {viewFits} from "../native/logic.ts";
 import type {ImportSource} from "../native/stats.ts";
 import type {ExportResult, Page} from "../native/types.ts";
-import {genInvoke, idToPng, idToThumbnail, idToView, toError} from "../native/utils.ts";
+import {fileUrl, genInvoke, idToPng, idToThumbnail, idToView, toError} from "../native/utils.ts";
 
 declare global {
   interface Window {
@@ -36,9 +36,6 @@ export interface Backend {
   /** a book written, given to the user: the Electron app has opened it, a page downloads it */
   exported: (result: ExportResult) => void;
 }
-
-/** a path on this computer as an address the page can load */
-const fileUrl = (path: string) => `file://${path.split("/").map(encodeURIComponent).join("/")}`;
 
 /** `tmpPath()`: init's answer, asked only once it has come; the backend is set before, so the page can be drawn while it loads */
 const electronBackend = (bridge: Bridge, tmpPath: () => string): Backend => ({

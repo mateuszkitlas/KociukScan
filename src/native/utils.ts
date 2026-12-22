@@ -38,6 +38,13 @@ export const idToPng = (tmpPath: string, id: number) => `${tmpPath}/${id}.png`;
 export const idToThumbnail = (tmpPath: string, id: number) => `${tmpPath}/${id}.thumb.jpg`;
 export const idToView = (tmpPath: string, id: number) => `${tmpPath}/${id}.view.jpg`;
 
+/** a path on this computer as an address the page can load (Windows' too: C:\book → file:///C:/book) */
+export const fileUrl = (path: string) => {
+  const [, drive = "", rest] = path.match(/^([a-z]:)?(.*)$/is) as RegExpMatchArray;
+  const parts = (drive ? rest.replaceAll("\\", "/") : rest).split("/");
+  return `file://${drive && `/${drive}`}${parts.map(encodeURIComponent).join("/")}`;
+};
+
 export const sleep = (seconds: number) => new Promise((resolve) => setTimeout(resolve, 1000 * seconds));
 
 interface TypeByTypeof {

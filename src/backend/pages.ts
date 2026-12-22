@@ -6,7 +6,7 @@ import {basename} from "node:path";
 import sharp, {type Sharp} from "sharp";
 import {warpMatrix, warpRows} from "../../kit/ui/perspective.ts";
 import {quadPixels} from "../../kit/ui/photoEdit.ts";
-import {VIEW_SIDE, type ProcessPage} from "../native/logic.ts";
+import {getPixelsByAngle, VIEW_SIDE, type ProcessPage} from "../native/logic.ts";
 import type {Page} from "../native/types.ts";
 import {idToPng, idToThumbnail, idToView} from "../native/utils.ts";
 import {writeFileAtomic} from "./files.ts";
@@ -91,11 +91,41 @@ const pageImage = async (tmpPath: string, page: Pick<ProcessPage, "id" | "perspe
   return sharp(one, {raw: {width, height, channels: 1}});
 };
 
+/** the crop of a turned image that it reaches out of: white where there is no image, as big as asked all the same */
+const cropPast = async (turned: Sharp, grey: boolean, {left, top, width, height}: ProcessPage["crop"]) => {
+  // sharp cuts only within the image, whose exact size once turned is known only when it is drawn
+  const {data, info} = await (grey ? turned.toColourspace("b-w") : turned).raw().toBuffer({resolveWithObject: true});
+  const [x0, x1] = [left, left + width].map((x) => Math.max(0, Math.min(info.width, x)));
+  const [y0, y1] = [top, top + height].map((y) => Math.max(0, Math.min(info.height, y)));
+  if (x0 === x1 || y0 === y1) return sharp({create: {width, height, channels: 3, background: white}});
+  return sharp(data, {raw: {width: info.width, height: info.height, channels: info.channels}})
+    .extract({left: x0, top: y0, width: x1 - x0, height: y1 - y0})
+    .extend({
+      left: x0 - left,
+      top: y0 - top,
+      right: left + width - x1,
+      bottom: top + height - y1,
+      background: white,
+    });
+};
+
 /** Straightens, rotates, crops and adjusts the contrast of a page for export. */
-export const renderPage = async (tmpPath: string, page: ProcessPage) =>
-  (await pageImage(tmpPath, page))
+export const renderPage = async (tmpPath: string, page: ProcessPage) => {
+  const image = await pageImage(tmpPath, page);
+  const metadata = await image.metadata();
+  const {width, height} = metadata.autoOrient ?? metadata;
+  const turned = image
     // Opaque output: pdfkit splits an alpha channel out pixel by pixel in JavaScript.
     .flatten({background: white})
-    .rotate(page.rotate, {background: white})
-    .extract(page.crop)
-    .linear(page.contrast, 128 - 128 * page.contrast);
+    .rotate(page.rotate, {background: white});
+  const {crop, rotate, contrast} = page;
+  const box = getPixelsByAngle(0, 0, width, height, rotate);
+  // a pixel to spare: sharp may round the turned image's size otherwise
+  const within =
+    crop.left >= 0 &&
+    crop.top >= 0 &&
+    crop.left + crop.width <= box.maxX - box.minX - 1 &&
+    crop.top + crop.height <= box.maxY - box.minY - 1;
+  const cropped = within ? turned.extract(crop) : await cropPast(turned, (metadata.channels ?? 3) <= 2, crop);
+  return cropped.linear(contrast, 128 - 128 * contrast);
+};
