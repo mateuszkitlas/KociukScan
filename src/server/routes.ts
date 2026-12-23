@@ -17,7 +17,7 @@ import {join} from "node:path";
 import {Transform} from "node:stream";
 import {pipeline} from "node:stream/promises";
 import type {Route} from "../../kit/server/api.ts";
-import {answer, readJsonBody} from "../../kit/server/http.ts";
+import {answer, readJsonBody, startEventStream} from "../../kit/server/http.ts";
 import {extensionOf} from "../backend/import.ts";
 import {createService, type Service} from "../backend/service.ts";
 import type {ExportFormat} from "../native/types.ts";
@@ -166,13 +166,7 @@ export const kociukscanRoutes = (data: string, fontPath: string): Route[] => {
 
   const events: Route = (request, response, url) => {
     if (url.pathname !== "/api/events") return false;
-    response.writeHead(200, {
-      "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache, no-transform",
-      Connection: "keep-alive",
-      "X-Accel-Buffering": "no",
-    });
-    response.write("retry: 3000\n\n");
+    startEventStream(response);
     listening.add(response);
     request.on("close", () => listening.delete(response));
     return true;

@@ -78,6 +78,7 @@ const webBackend = (): Backend => {
   // one stream for every broadcast; the browser opens it again by itself when it drops
   const events = new EventSource(`${apiUrl("/api/events")}?x-app=${encodeURIComponent(appName())}`);
   let lost = false;
+  let importStops = 0;
   events.onerror = () => void (lost = true);
   events.onopen = () => {
     if (!lost) return;
@@ -94,11 +95,13 @@ const webBackend = (): Backend => {
   };
   return {
     kind: "web",
-    invoke: (channel, ...args) =>
-      post(`/api/call/${channel}`, {
+    invoke: (channel, ...args) => {
+      if (channel === "abortImport") importStops++;
+      return post(`/api/call/${channel}`, {
         headers: {...appHeaders(), "Content-Type": "application/json"},
         body: JSON.stringify(args),
-      }),
+      });
+    },
     on: (channel, listener) => {
       const set = listeners.get(channel) ?? new Set();
       listeners.set(channel, set.add(listener));
@@ -113,8 +116,11 @@ const webBackend = (): Backend => {
     thumbUrl: (id) => apiUrl(`/api/pages/${id}.thumb.jpg`),
     importFiles: async (files, from = "file") => {
       const pages: Page[] = [];
+      const stops = importStops;
       // one after another: the pages come in the files' order. The browser sends each from its disk as it goes.
       for (const file of files) {
+        // each file is an import of its own to the service, which stops only the one it is at
+        if (importStops !== stops) break;
         const path = `/api/import?name=${encodeURIComponent(file.name)}${from === "camera" ? "&from=camera" : ""}`;
         pages.push(...((await post(path, {headers: appHeaders(), body: file})) as Page[]));
       }

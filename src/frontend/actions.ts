@@ -1,5 +1,6 @@
 // What the toolbar, the settings and the keys do with the book: scanning (with the computer's scanner, or with a
 // camera: a phone's, a computer's), importing, deleting, exporting.
+import {formatTime} from "../../kit/client/format.ts";
 import {askConfirm} from "../../kit/ui/ask.ts";
 import {isPhone} from "../../kit/ui/device.ts";
 import type {ExportFormat, Page} from "../native/types.ts";
@@ -132,6 +133,5 @@ export const progressText = (processed: number, all: number, startedAt: number) 
   if (elapsed <= 0 || processed <= 0) return `${processed}/${all}`;
   const perPage = Math.round((elapsed / processed) * 10) / 10;
   const seconds = Math.round(((all - processed) / processed) * elapsed);
-  const rest = String(seconds % 60).padStart(2, "0");
-  return `${processed}/${all}, ${Math.floor(seconds / 60)}:${rest} left (${perPage} s a page)`;
+  return `${processed}/${all}, ${formatTime(seconds)} left (${perPage} s a page)`;
 };
