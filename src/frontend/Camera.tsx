@@ -13,8 +13,9 @@ import {keepAwake} from "../../kit/client/wakeLock.ts";
 import {tell} from "../../kit/ui/ask.ts";
 import {IconButton} from "../../kit/ui/Button.tsx";
 import {useLatest} from "../../kit/ui/useLatest.ts";
+import {replacePage} from "../native/state.ts";
 import {toError} from "../native/utils.ts";
-import {canStream, replacePage} from "./actions.ts";
+import {canStream} from "./actions.ts";
 import {ASKED, CAMERA, cameraConstraints} from "./cameras.ts";
 import {beep} from "./endpoints.ts";
 import type {SetState, StatePair} from "./state.ts";
@@ -83,7 +84,8 @@ const useSend = (set: SetState, camera: Mode) => {
     uploads.current = uploads.current.then(async () => {
       try {
         const [page] = await set.upload([file], "camera");
-        if (camera.replace !== undefined && page) replacePage(set, camera.replace, page);
+        const was = camera.replace;
+        if (was && page) set.pages((pages) => replacePage(pages, was, page));
       } catch {
         // told by upload
       } finally {

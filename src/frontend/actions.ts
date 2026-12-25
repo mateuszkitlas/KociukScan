@@ -3,7 +3,8 @@
 import {formatTime} from "../../kit/client/format.ts";
 import {askConfirm} from "../../kit/ui/ask.ts";
 import {isPhone} from "../../kit/ui/device.ts";
-import type {ExportFormat, Page} from "../native/types.ts";
+import {replacePage, type PageAt} from "../native/state.ts";
+import type {ExportFormat} from "../native/types.ts";
 import {backend, ToldError} from "./backend.ts";
 import {isCamera} from "./cameras.ts";
 import type {SetState, StatePair} from "./state.ts";
@@ -55,19 +56,15 @@ export const stopScanning = ({state, set}: StatePair) => {
   else run(set.invoke("scanAbort"));
 };
 
-/** a page in place of page `idx`, its changes gone (it inherits them as a new page does) */
-export const replacePage = (set: SetState, idx: number, page: Page) =>
-  // a photographed one came at the end too (the service adds what it imports): only in its place
-  set.pages((pages) => pages.filter((p) => p.id !== page.id).with(idx, page));
-
-/** a new scan (or photo) in place of page `idx` */
-export const scanAgain = async ({state, set}: StatePair, idx: number) => {
+/** a new scan (or photo) in place of a page, whose changes go (the new one inherits them as any new page does) */
+export const scanAgain = async ({state, set}: StatePair, {id, idx}: PageAt) => {
   if (!(await askConfirm(`Scan page ${idx + 1} again? The new scan replaces it.`, {title: "Scan again", ok: "Scan"})))
     return;
-  if (isCamera(state.device)) return set({kind: "scanning one", camera: {mode: "one", replace: idx}});
+  if (isCamera(state.device)) return set({kind: "scanning one", camera: {mode: "one", replace: {id, idx}}});
   set({kind: "scanning one"});
   try {
-    replacePage(set, idx, await set.invoke("scanOne", state.device, false));
+    const page = await set.invoke("scanOne", state.device, false);
+    set.pages((pages) => replacePage(pages, {id, idx}, page));
   } finally {
     set({kind: "nothing"});
   }

@@ -1,6 +1,7 @@
 // The app's state, the page's and the service's alike (`State`: the book, the page shown, the scanner, the last
 // export, and what goes on: scanning, importing, exporting), and each page's settings as it has them or inherits them
-// from the page two before, on the same side of the book (`fullPages`).
+// from the page two before, on the same side of the book (`fullPages`); a page scanned again put in its place
+// (`replacePage`).
 import {defaultPageProps, type Book, type ExportFormat, type ExportResult, type FullPage, type Page} from "./types.ts";
 
 export type State = StateCommon & StateUnion;
@@ -15,10 +16,13 @@ export type StateCommon = {
   /** the last book written, for its size */
   exported?: ExportResult;
   /** a camera open as the scanner: one page (in place of page `replace`), or many */
-  camera?: {mode: "one" | "many"; replace?: number};
+  camera?: {mode: "one" | "many"; replace?: PageAt};
   /** the current page's perspective being marked: its four corners dragged (none: its crop frame) */
   perspective?: boolean;
 };
+
+/** a page, and where it was when it was chosen: a duplicate has the same id */
+export type PageAt = {id: number; idx: number};
 
 export type StateUnion =
   | {kind: "scanning one" | "scanning many" | "nothing"}
@@ -45,4 +49,15 @@ export const fullPages = (pages: Page[], cPageIdx?: number) => {
     full.push({...page, props, touched: !!page.props, idx, current: cPageIdx === idx});
   });
   return full;
+};
+
+/**
+ * The pages with `page` in place of `was`, found again by its id: pages may be deleted or moved while the new one is
+ * scanned. When `was` is gone, `page` goes at the end, so that the scan is not lost.
+ */
+export const replacePage = (pages: Page[], was: PageAt, page: Page) => {
+  // a photographed page is at the end already (the service adds what it imports): only in its place
+  const others = pages.filter((p) => p.id !== page.id);
+  const idx = others[was.idx]?.id === was.id ? was.idx : others.findIndex((p) => p.id === was.id);
+  return idx < 0 ? [...others, page] : others.with(idx, page);
 };

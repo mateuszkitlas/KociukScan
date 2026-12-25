@@ -58,7 +58,6 @@ export const useKociukState = (props: InitProps) => {
             })
           : rs.book.pages;
       };
-      const duplicate = (pages: Page[], idx: number) => [...pages.slice(0, idx + 1), ...pages.slice(idx)];
       const report = (message: string) => void tell(message, {title: "Error"});
       return Object.assign(set, {
         invoke: invoke(report),
@@ -87,7 +86,10 @@ export const useKociukState = (props: InitProps) => {
             set((rs) => ({
               cPageIdx: rs.cPageIdx === undefined ? undefined : validIndex(rs.book.pages, rs.cPageIdx + deltaIndex),
             })),
-          duplicate: () => setPages((pages, rs) => (rs.cPageFull ? duplicate(pages, rs.cPageFull.idx) : pages)),
+          duplicate: () =>
+            setPages((pages, {cPageFull: page}) =>
+              page ? [...pages.slice(0, page.idx + 1), ...pages.slice(page.idx)] : pages,
+            ),
           /** the current page straightened (none: as it came); its own, not inherited, and the marking done */
           straighten: (perspective?: Perspective) =>
             set((rs) => {
@@ -104,7 +106,6 @@ export const useKociukState = (props: InitProps) => {
         }),
         pages: Object.assign(setPages, {
           del: (idx: number) => setPages((pages) => pages.filter((_, i) => i !== idx)),
-          duplicate: (idx: number) => setPages((pages) => duplicate(pages, idx)),
           /** the page at `from` put at `to` (dragged in the page list), the page shown still shown */
           move: (from: number, to: number) =>
             set((rs) => ({

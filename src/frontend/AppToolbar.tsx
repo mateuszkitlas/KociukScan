@@ -126,7 +126,7 @@ export const AppToolbar = (props: StatePair & {narrow: boolean}) => {
         icon="duplicate"
         title="Duplicate the page (D)"
         disabled={!page}
-        onClick={() => page && set.pages.duplicate(page.idx)}
+        onClick={() => set.current.duplicate()}
       />
       <IconButton
         icon="trash"
@@ -138,7 +138,7 @@ export const AppToolbar = (props: StatePair & {narrow: boolean}) => {
         icon="redo"
         title="Scan the page again"
         disabled={!page || !idle}
-        onClick={() => page && run(scanAgain(props, page.idx))}
+        onClick={() => page && run(scanAgain(props, page))}
       />
       <ToolbarSeparator />
       {turns.map(({deg, icon, badge, title}) => (
