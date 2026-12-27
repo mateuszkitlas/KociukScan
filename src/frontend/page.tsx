@@ -59,7 +59,8 @@ export const CurrentPage = (props: StatePair) => {
     <main ref={place} className={styles.stage} data-area="page">
       {page && size.width > 0 ? (
         props.state.perspective ? (
-          <PerspectiveCorners key={page.id} {...props} page={page} />
+          // a duplicate has the same id, and corners of its own
+          <PerspectiveCorners key={`${page.id}-${page.idx}`} {...props} page={page} />
         ) : (
           <MoveResize {...props} page={page} place={size} />
         )

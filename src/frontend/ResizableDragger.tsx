@@ -69,7 +69,7 @@ export const ResizableDragger = (props: {
           />
           <Dragger
             {...{
-              ...z("t"),
+              ...z("b"),
               ...argsR(cropSize, height - cropSize),
               filterY: (y) => props.y + cropSize * 2 < y && y + cropSize < rawHeight,
               onMouseUp: ({y}) => set({height: y - props.y + cropSize}),
@@ -77,7 +77,7 @@ export const ResizableDragger = (props: {
           />
           <Dragger
             {...{
-              ...z("b"),
+              ...z("t"),
               ...argsR(cropSize, 0),
               filterY: (y) => 0 < y && y < props.y + height - 3 * cropSize,
               onMouseUp: ({y}) => set({height: height - y + props.y, y}),
