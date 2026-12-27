@@ -6,7 +6,7 @@ import {Button, IconButton} from "../../kit/ui/Button.tsx";
 import {isPhone} from "../../kit/ui/device.ts";
 import {Select, type SelectOption} from "../../kit/ui/Select.tsx";
 import type {DjvuEncoding} from "../native/types.ts";
-import {canStream, deleteAllPages, hasCamera, run} from "./actions.ts";
+import {canStream, deleteAllPages, hasCamera, pageCount, run} from "./actions.ts";
 import {backend} from "./backend.ts";
 import {CAMERA, cameraChoices, isCamera, type CameraInfo} from "./cameras.ts";
 import type {StatePair} from "./state.ts";
@@ -205,7 +205,7 @@ export const Settings = ({state, set, width}: StatePair & {width?: number}) => {
       </Section>
       <Section title="Project">
         <Note>
-          {count === 1 ? "1 page" : `${count} pages`}, kept in {state.tmpPath}
+          {pageCount(count)}, kept in {state.tmpPath}
         </Note>
         <div className={styles.buttons}>
           <Button onClick={() => run(deleteAllPages(set, count))} disabled={!count || state.kind !== "nothing"}>

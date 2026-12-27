@@ -30,6 +30,7 @@ export const createService = async (host: ServiceHost) => {
   const broadcast = genBroadcast<RendererEndpoints>(host.send);
   const state = {
     scanning: false,
+    exporting: false,
     abortScan: false,
     abortExport: false,
     abortImport: false,
@@ -130,20 +131,27 @@ export const createService = async (host: ServiceHost) => {
     scanAbort: () => void (state.abortScan = true),
     /** the book written where the host says; what was written, and where (none: cancelled or stopped) */
     exportBook: async (format: ExportFormat) => {
+      // two at once would write the same file
+      if (state.exporting) throw new Error("The book is being exported already.");
+      state.exporting = true;
       state.abortExport = false;
-      const written = await exportBook(
-        format,
-        {
-          tmpPath: dataPath,
-          fontPath: host.fontPath,
-          book: state.book,
-          aborted: () => state.abortExport,
-          progress: (done) => broadcast("exportProgress", done),
-        },
-        host.exportTo,
-      );
-      if (written) tally({[format]: 1, exportedPages: written.pages});
-      return written;
+      try {
+        const written = await exportBook(
+          format,
+          {
+            tmpPath: dataPath,
+            fontPath: host.fontPath,
+            book: state.book,
+            aborted: () => state.abortExport,
+            progress: (done) => broadcast("exportProgress", done),
+          },
+          host.exportTo,
+        );
+        if (written) tally({[format]: 1, exportedPages: written.pages});
+        return written;
+      } finally {
+        state.exporting = false;
+      }
     },
     abortExport: () => void (state.abortExport = true),
     listDevices: () => STB.list(),

@@ -48,7 +48,7 @@ export const useKeyboardShortcuts = ({state, set}: StatePair, off = false) => {
           return;
         case "Delete-": {
           const page = latest.current.cPageFull;
-          if (!repeat && page) run(deletePage(set, page.idx));
+          if (!repeat && page) run(deletePage(set, page));
           return;
         }
       }

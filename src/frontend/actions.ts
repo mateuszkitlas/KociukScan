@@ -1,6 +1,6 @@
 // What the toolbar, the settings and the keys do with the book: scanning (with the computer's scanner, or with a
 // camera: a phone's, a computer's), importing, deleting, exporting.
-import {formatTime} from "../../kit/client/format.ts";
+import {count, formatTime} from "../../kit/client/format.ts";
 import {askConfirm} from "../../kit/ui/ask.ts";
 import {isPhone} from "../../kit/ui/device.ts";
 import {replacePage, type PageAt} from "../native/state.ts";
@@ -70,14 +70,17 @@ export const scanAgain = async ({state, set}: StatePair, {id, idx}: PageAt) => {
   }
 };
 
-export const deletePage = async (set: SetState, idx: number) => {
+/** "1 page", "2 pages" */
+export const pageCount = (pages: number) => count(pages, ["page", "pages", "pages"]);
+
+export const deletePage = async (set: SetState, {id, idx}: PageAt) => {
   if (!(await askConfirm(`Delete page ${idx + 1}?`, {title: "Delete the page", ok: "Delete", danger: true}))) return;
-  set.pages.del(idx);
+  set.pages.del({id, idx});
   set({cPageIdx: undefined});
 };
 
-export const deleteAllPages = async (set: SetState, count: number) => {
-  const text = `Delete all ${count} pages? The book starts again empty.`;
+export const deleteAllPages = async (set: SetState, pages: number) => {
+  const text = `Delete all ${pageCount(pages)}? The book starts again empty.`;
   if (!(await askConfirm(text, {title: "Delete all pages", ok: "Delete", danger: true}))) return;
   set.book({pages: []});
   set({cPageIdx: undefined});

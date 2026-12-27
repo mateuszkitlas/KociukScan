@@ -10,7 +10,7 @@ import {StatusBar, type StatusItem} from "../../kit/ui/StatusBar.tsx";
 import {TabBar, type TabItem} from "../../kit/ui/Tabs.tsx";
 import {Tips} from "../../kit/ui/Tooltip.tsx";
 import {useLatest} from "../../kit/ui/useLatest.ts";
-import {formatNames, importFiles, progressText, run} from "./actions.ts";
+import {formatNames, importFiles, pageCount, progressText, run} from "./actions.ts";
 import {AppToolbar} from "./AppToolbar.tsx";
 import type {InitProps} from "./backend.ts";
 import {Camera} from "./Camera.tsx";
@@ -28,7 +28,7 @@ const clampWidth = (width: number) => Math.max(SETTINGS_WIDTH.min, Math.min(SETT
 
 const AppStatusBar = ({state, narrow}: StatePair & {narrow: boolean}) => {
   const count = state.book.pages.length;
-  const left: StatusItem[] = [{key: "pages", content: count === 1 ? "1 page" : `${count} pages`}];
+  const left: StatusItem[] = [{key: "pages", content: pageCount(count)}];
   if (state.cPageFull) left.push({key: "page", content: `Page ${state.cPageFull.idx + 1}`});
   if (state.kind === "scanning one") left.push({key: "scan", content: "Scanning…"});
   if (state.kind === "scanning many")

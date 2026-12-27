@@ -83,16 +83,33 @@ const toPbm = async (image: Sharp) => {
   return Buffer.concat([Buffer.from(`P4\n${width} ${height}\n`, "ascii"), bits]);
 };
 
-const djvuTools = (encoding: DjvuEncoding) =>
-  encoding === "color"
-    ? findTools(["c44", "djvm"], "DjVu export", "djvu")
-    : findTools(["cjb2", "djvm"], "DjVu export", "djvu");
+/** what encodes a page: the program, its own arguments, and the image as it reads it */
+const encoders: Record<
+  DjvuEncoding,
+  {tool: "c44" | "cjb2"; args: string[]; toInput: (image: Sharp) => Promise<Buffer>}
+> = {
+  color: {tool: "c44", args: [], toInput: toPnm},
+  bw: {tool: "cjb2", args: [], toInput: toPbm},
+  "bw-lossy": {tool: "cjb2", args: ["-lossy"], toInput: toPbm},
+};
+
+/** the DjVu's writer, once its programs are found */
+const djvuWriter = async (encoding: DjvuEncoding) => {
+  const {tool, args, toInput} = encoders[encoding];
+  const tools = await findTools([tool, "djvm"], "DjVu export", "djvu");
+  return (path: string, job: ExportJob) =>
+    writeDjvu(path, job, tools.djvm, async (page, input, djvu) => {
+      await fs.writeFile(input, await toInput(await renderPage(job.tmpPath, page)));
+      await runTool(tools[tool], ["-dpi", String(Math.round(page.dpi)), ...args, input, djvu]);
+      await fs.rm(input);
+    });
+};
 
 const writeDjvu = async (
   path: string,
   job: ExportJob,
-  encoding: DjvuEncoding,
-  tools: Partial<Record<"c44" | "cjb2" | "djvm", string>>,
+  djvm: string,
+  encode: (page: ProcessPage, input: string, djvu: string) => Promise<void>,
 ) => {
   const dir = await fs.mkdtemp(join(tmpdir(), "kociukscan-"));
   try {
@@ -101,25 +118,13 @@ const writeDjvu = async (
       job,
       async (page, idx) => {
         const name = String(idx).padStart(5, "0");
-        const djvu = join(dir, `${name}.djvu`);
-        const dpi = String(Math.round(page.dpi));
-        if (encoding === "color") {
-          const pnm = join(dir, `${name}.pnm`);
-          await fs.writeFile(pnm, await toPnm(await renderPage(job.tmpPath, page)));
-          await runTool(tools.c44 as string, ["-dpi", dpi, pnm, djvu]);
-          await fs.rm(pnm);
-        } else {
-          const pbm = join(dir, `${name}.pbm`);
-          await fs.writeFile(pbm, await toPbm(await renderPage(job.tmpPath, page)));
-          await runTool(tools.cjb2 as string, ["-dpi", dpi, ...(encoding === "bw-lossy" ? ["-lossy"] : []), pbm, djvu]);
-          await fs.rm(pbm);
-        }
+        await encode(page, join(dir, `${name}.pnm`), join(dir, `${name}.djvu`));
         return `${name}.djvu`;
       },
       (file) => pageFiles.push(file),
     );
     // Relative page names keep the command line short (Windows allows 32k characters).
-    if (complete) await runTool(tools.djvm as string, ["-c", path, ...pageFiles], dir);
+    if (complete) await runTool(djvm, ["-c", path, ...pageFiles], dir);
     return complete;
   } finally {
     await fs.rm(dir, {recursive: true, force: true});
@@ -136,13 +141,12 @@ export const exportBook = async (
   exportTo: (format: ExportFormat) => Promise<string | undefined>,
 ): Promise<(ExportResult & {path: string}) | undefined> => {
   if (!job.book.pages.length) throw new Error("There are no pages to export.");
-  const encoding = job.book.djvu ?? "color";
-  const tools = format === "djvu" ? await djvuTools(encoding) : undefined; // before the question where
+  const write = format === "djvu" ? await djvuWriter(job.book.djvu ?? "color") : writePdf; // before the question where
   const filePath = await exportTo(format);
   if (!filePath) return;
   const partPath = `${filePath}.part`;
   try {
-    const complete = tools ? await writeDjvu(partPath, job, encoding, tools) : await writePdf(partPath, job);
+    const complete = await write(partPath, job);
     if (!complete) return;
     await fs.rename(partPath, filePath);
   } finally {

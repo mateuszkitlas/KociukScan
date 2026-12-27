@@ -132,7 +132,7 @@ export const AppToolbar = (props: StatePair & {narrow: boolean}) => {
         icon="trash"
         title="Delete the page (Delete)"
         disabled={!page}
-        onClick={() => page && run(deletePage(set, page.idx))}
+        onClick={() => page && run(deletePage(set, page))}
       />
       <IconButton
         icon="redo"

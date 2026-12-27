@@ -1,7 +1,7 @@
 // The app's state, the page's and the service's alike (`State`: the book, the page shown, the scanner, the last
 // export, and what goes on: scanning, importing, exporting), and each page's settings as it has them or inherits them
 // from the page two before, on the same side of the book (`fullPages`); a page scanned again put in its place
-// (`replacePage`).
+// (`replacePage`), or taken out (`removePage`).
 import {defaultPageProps, type Book, type ExportFormat, type ExportResult, type FullPage, type Page} from "./types.ts";
 
 export type State = StateCommon & StateUnion;
@@ -51,13 +51,22 @@ export const fullPages = (pages: Page[], cPageIdx?: number) => {
   return full;
 };
 
+/** where the page chosen is by now (−1: gone): found again by its id, as pages may be deleted or moved meanwhile */
+const indexNow = (pages: Page[], was: PageAt) =>
+  pages[was.idx]?.id === was.id ? was.idx : pages.findIndex((p) => p.id === was.id);
+
+/** The pages without `was` (gone already: as they are). */
+export const removePage = (pages: Page[], was: PageAt) => {
+  const idx = indexNow(pages, was);
+  return idx < 0 ? pages : pages.toSpliced(idx, 1);
+};
+
 /**
- * The pages with `page` in place of `was`, found again by its id: pages may be deleted or moved while the new one is
- * scanned. When `was` is gone, `page` goes at the end, so that the scan is not lost.
+ * The pages with `page` in place of `was`. When `was` is gone, `page` goes at the end, so that the scan is not lost.
  */
 export const replacePage = (pages: Page[], was: PageAt, page: Page) => {
   // a photographed page is at the end already (the service adds what it imports): only in its place
   const others = pages.filter((p) => p.id !== page.id);
-  const idx = others[was.idx]?.id === was.id ? was.idx : others.findIndex((p) => p.id === was.id);
+  const idx = indexNow(others, was);
   return idx < 0 ? [...others, page] : others.with(idx, page);
 };

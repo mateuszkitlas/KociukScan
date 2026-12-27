@@ -2,7 +2,14 @@
 // shown (turned, moved, cropped, duplicated, deleted), the colour, the scanner; what goes on (scanning, importing,
 // exporting). The book is sent to the service as it changes (endpoints.ts).
 import type {Book, Color, Page, PageProps, Perspective} from "../native/types.ts";
-import {fullPages as toFullPages, type State, type StateCommon, type StateUnion} from "../native/state.ts";
+import {
+  fullPages as toFullPages,
+  removePage,
+  type PageAt,
+  type State,
+  type StateCommon,
+  type StateUnion,
+} from "../native/state.ts";
 import {usePartialState} from "./react.ts";
 import {backend, type InitProps, invoke, ToldError} from "./backend.ts";
 import {arrayGet, movedIndex, moveItem, satisfies, toError, validIndex} from "../native/utils.ts";
@@ -105,7 +112,7 @@ export const useKociukState = (props: InitProps) => {
           color: (c: Partial<Color>) => book((prevBook) => ({...prevBook, color: {...prevBook.color, ...c}})),
         }),
         pages: Object.assign(setPages, {
-          del: (idx: number) => setPages((pages) => pages.filter((_, i) => i !== idx)),
+          del: (page: PageAt) => setPages((pages) => removePage(pages, page)),
           /** the page at `from` put at `to` (dragged in the page list), the page shown still shown */
           move: (from: number, to: number) =>
             set((rs) => ({
