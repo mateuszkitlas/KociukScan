@@ -8,7 +8,7 @@ import {tmpdir} from "node:os";
 import {basename, extname, join} from "node:path";
 import sharp from "sharp";
 import {BOOK_FORMATS, type ExportFormat, type Page} from "../native/types.ts";
-import {idToPng, idToThumbnail, idToView} from "../native/utils.ts";
+import {pageFiles} from "../native/utils.ts";
 import {ownDpi, savePage} from "./pages.ts";
 import {findTools, runTool} from "./tools.ts";
 import {inOrder} from "./work.ts";
@@ -280,9 +280,7 @@ export const importFiles = async (paths: string[], job: ImportJob) => {
         if (!complete) break;
       } finally {
         await Promise.all(
-          [...pending]
-            .flatMap((page) => [idToPng, idToThumbnail, idToView].map((name) => name(job.tmpPath, page.id)))
-            .map((path) => fs.rm(path, {force: true})),
+          [...pending].flatMap((page) => pageFiles(job.tmpPath, page.id)).map((path) => fs.rm(path, {force: true})),
         );
       }
     }

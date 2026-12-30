@@ -9,7 +9,7 @@ import type {Bridge} from "../backend/preload.ts";
 import {viewFits} from "../native/logic.ts";
 import type {ImportSource} from "../native/stats.ts";
 import type {ExportResult, Page} from "../native/types.ts";
-import {fileUrl, genInvoke, idToPng, idToThumbnail, idToView, toError} from "../native/utils.ts";
+import {fileUrl, genInvoke, idToPng, idToThumbnail, idToView, PAGES_ROUTE, toError} from "../native/utils.ts";
 
 declare global {
   interface Window {
@@ -123,9 +123,9 @@ const webBackend = (): Backend => {
       reconnects.add(listener);
       return () => void reconnects.delete(listener);
     },
-    pageUrl: (id) => apiUrl(`/api/pages/${id}.png`),
-    viewUrl: (id) => apiUrl(`/api/pages/${id}.view.jpg`),
-    thumbUrl: (id) => apiUrl(`/api/pages/${id}.thumb.jpg`),
+    pageUrl: (id) => apiUrl(idToPng(PAGES_ROUTE, id)),
+    viewUrl: (id) => apiUrl(idToView(PAGES_ROUTE, id)),
+    thumbUrl: (id) => apiUrl(idToThumbnail(PAGES_ROUTE, id)),
     importFiles: async (files, from = "file") => {
       const pages: Page[] = [];
       const stops = importStops;

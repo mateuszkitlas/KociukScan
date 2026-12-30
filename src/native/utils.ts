@@ -38,6 +38,13 @@ export const idToPng = (tmpPath: string, id: number) => `${tmpPath}/${id}.png`;
 export const idToThumbnail = (tmpPath: string, id: number) => `${tmpPath}/${id}.thumb.jpg`;
 export const idToView = (tmpPath: string, id: number) => `${tmpPath}/${id}.view.jpg`;
 
+/** all a page's files: its image, its thumbnail, its copy for the screen */
+export const pageFiles = (tmpPath: string, id: number) =>
+  [idToPng, idToThumbnail, idToView].map((path) => path(tmpPath, id));
+
+/** where the server gives the pages' files, by the names they have on its disk */
+export const PAGES_ROUTE = "/api/pages";
+
 /** a path on this computer as an address the page can load (Windows' too: C:\book → file:///C:/book) */
 export const fileUrl = (path: string) => {
   const [, drive = "", rest] = path.match(/^([a-z]:)?(.*)$/is) as RegExpMatchArray;

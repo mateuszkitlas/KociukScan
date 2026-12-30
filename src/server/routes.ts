@@ -13,7 +13,7 @@
 //   GET  /api/exports/<file>                → the book last exported, downloaded
 import {createReadStream, createWriteStream, promises as fs} from "node:fs";
 import type {ServerResponse} from "node:http";
-import {join} from "node:path";
+import {basename, join} from "node:path";
 import {Transform} from "node:stream";
 import {pipeline} from "node:stream/promises";
 import type {Route} from "../../kit/server/api.ts";
@@ -21,7 +21,7 @@ import {answer, readJsonBody, startEventStream} from "../../kit/server/http.ts";
 import {extensionOf} from "../backend/import.ts";
 import {createService, type Service} from "../backend/service.ts";
 import {BOOK_FORMATS, exportName, exportResult, isExportFormat, type ExportResult} from "../native/types.ts";
-import {toError} from "../native/utils.ts";
+import {pageFiles, PAGES_ROUTE, toError} from "../native/utils.ts";
 
 /** the endpoints a page may call over HTTP (not importFiles with paths: a page names no files on this computer) */
 const callable = [
@@ -198,10 +198,12 @@ export const kociukscanRoutes = (data: string, fontPath: string, beat = HEARTBEA
   };
 
   const pages: Route = async (request, response, url) => {
-    const file = url.pathname.match(/^\/api\/pages\/(\d+(?:\.thumb\.jpg|\.view\.jpg|\.png))$/)?.[1];
-    if (!file) return false;
+    const id = url.pathname.match(/\/(\d+)\.[^/]+$/)?.[1];
+    if (!id || !pageFiles(PAGES_ROUTE, Number(id)).includes(url.pathname)) return false;
     await service; // its folder made
-    return sendFile(response, join(dataPath, file), {"Cache-Control": "private, max-age=31536000, immutable"});
+    return sendFile(response, join(dataPath, basename(url.pathname)), {
+      "Cache-Control": "private, max-age=31536000, immutable",
+    });
   };
 
   const upload: Route = async (request, response, url) => {

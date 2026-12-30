@@ -114,6 +114,9 @@ test("an image imported: a page of the book, its image served; another path not"
   assert.equal(view.headers.get("content-type"), "image/jpeg");
   const {width, height} = await sharp(Buffer.from(await view.arrayBuffer())).metadata();
   assert.deepEqual({width, height}, {width: 40, height: 60});
+  assert.equal((await fetch(`${base}/api/pages/${pages[0].id}.thumb.jpg`)).status, 200);
+  assert.equal((await fetch(`${base}/api/pages/${pages[0].id}.jpg`)).status, 404);
+  assert.equal((await fetch(`${base}/api/pages/NaN.png`)).status, 404);
   assert.equal((await fetch(`${base}/api/pages/999999.png`)).status, 404);
   assert.equal((await fetch(`${base}/api/pages/..%2Fbook.json`)).status, 404);
   assert.equal((await fetch(`${base}/api/exports/..%2Fbook%2Fbook.json`)).status, 404);
