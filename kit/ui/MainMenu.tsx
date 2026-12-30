@@ -21,7 +21,7 @@ import {
   type ReactNode,
 } from "react";
 import {createPortal} from "react-dom";
-import {openState} from "../client/back.ts";
+import {openState, whenSettled} from "../client/back.ts";
 import {layerRoot} from "./floating.ts";
 import {Icon} from "./Icon.tsx";
 import {launcherItem} from "./launcherItem.ts";
@@ -181,7 +181,7 @@ const Items = ({items, depth, run}: {items: MenuItem[]; depth: number; run: (ite
     if ("separator" in item) return <hr key={`rule-${index}`} className={styles.rule} />;
     if (isGroup(item)) {
       return (
-        <section key={item.label} className={depth === 0 ? styles.section : styles.subsection} data-column="">
+        <section key={`section-${index}`} className={depth === 0 ? styles.section : styles.subsection} data-column="">
           <h3 className={styles.heading}>
             <Label item={item} />
           </h3>
@@ -218,9 +218,10 @@ const Panel = ({items, onClose}: {items: () => MenuItem[]; onClose: () => void})
       redraw((n) => n + 1);
       return;
     }
-    // closed first: what it opens (a dialog) is not inside it; then at once (a press still the user's)
+    // closed first: what it opens (a dialog) is not inside it; then at once (a press still the user's), its history
+    // entry gone back over, else that would take the dialog's
     onClose();
-    setTimeout(item.action, 0);
+    whenSettled(item.action);
   };
   return createPortal(
     <dialog

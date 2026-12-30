@@ -136,16 +136,18 @@ export const keyboardResizes = (html: string) =>
  */
 export const ENTRY_RETRY = `(function () {
   var KEY = "app-kit:entry-retries";
+  var failed = false;
   var count = function () { try { return Number(sessionStorage.getItem(KEY) || 0); } catch (e) { return 99; } };
   addEventListener("error", function (e) {
     var t = e.target;
     if (!t || t.tagName !== "SCRIPT" || t.type !== "module" || !t.src) return;
+    failed = true;
     if (new URL(t.src, location.href).origin !== location.origin || count() >= 20) return;
     e.stopImmediatePropagation();
     try { sessionStorage.setItem(KEY, String(count() + 1)); } catch (x) {}
     setTimeout(function () { location.reload(); }, 3000);
   }, true);
-  addEventListener("load", function () { try { sessionStorage.removeItem(KEY); } catch (x) {} });
+  addEventListener("load", function () { if (failed) return; try { sessionStorage.removeItem(KEY); } catch (x) {} });
 })();`;
 
 /**

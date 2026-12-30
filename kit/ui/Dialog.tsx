@@ -84,6 +84,20 @@ export const Dialog = ({
     bar.addEventListener("pointerup", onUp);
     bar.addEventListener("pointercancel", onUp);
   };
+  /** the press began on the backdrop (not a text selected in the dialog as far as there) */
+  const pressed = useRef(false);
+  // the keys are its own: Enter would press again the button it was opened with
+  const focused = useRef<Element>(null);
+  useEffect(() => {
+    const element = box.current!;
+    // StrictMode runs this twice: what had the focus is known the first time
+    focused.current ??= document.activeElement;
+    if (!element.contains(document.activeElement)) element.focus({preventScroll: true});
+    return () => {
+      const before = focused.current;
+      if (!element.isConnected && before instanceof HTMLElement) before.focus({preventScroll: true});
+    };
+  }, []);
   // the system's Back closes it (client/back.ts)
   useBack(true, () => close.current());
   // the menu it was opened from (one that stays open, the main menu) closes
@@ -101,10 +115,13 @@ export const Dialog = ({
       className={styles.backdrop}
       data-full={full || undefined}
       data-frame-fixed=""
-      onPointerDown={(event) => event.target === event.currentTarget && onClose()}
+      // closed once the press ends: gone sooner, the rest of a finger's press goes to what is under it
+      onPointerDown={(event) => (pressed.current = event.target === event.currentTarget)}
+      onClick={(event) => pressed.current && event.target === event.currentTarget && onClose()}
     >
       <div
         ref={box}
+        tabIndex={-1}
         className={wide ? `${styles.dialog} ${styles.wide}` : styles.dialog}
         data-full={full || undefined}
         data-bare={bare || undefined}

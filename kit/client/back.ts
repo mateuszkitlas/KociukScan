@@ -14,6 +14,7 @@
 //   openBack(onBack, onForward?) → done   an entry: Back calls onBack, Forward after it onForward; done() when it is
 //                                         closed otherwise
 //   useBack(open, onBack)          the same for a part while `open` (a dialog: while it is drawn)
+//   whenSettled(then)              `then` once the entries closed just now are gone back over
 //   openState() → {get, set, subscribe}  open or not, kept outside any component, an entry while open (the main menu)
 import {useEffect} from "react";
 import {useLatest} from "../ui/useLatest.ts";
@@ -37,6 +38,8 @@ export const backStack = (win: BackWindow, page: string) => {
   let pending = 0;
   /** traversals of ours whose popstate is not the user's Back */
   let ours = 0;
+  /** what waits for them (`whenSettled`) */
+  let waiting: (() => void)[] = [];
   const mark = (id: number): Mark => ({appKitBack: id, appKitPage: page});
   /** where a history state is: this page's level (0: its first entry, or anything not ours), or "stale": another
    * page load's */
@@ -60,7 +63,10 @@ export const backStack = (win: BackWindow, page: string) => {
   win.addEventListener("popstate", ({state}) => {
     if (ours > 0) {
       ours--;
-      return;
+      if (ours) return;
+      const settled = waiting;
+      waiting = [];
+      return settled.forEach((then) => then());
     }
     const level = levelOf(state);
     // another page load's entry: on past it, as Back would have gone
@@ -130,7 +136,19 @@ export const backStack = (win: BackWindow, page: string) => {
     };
   };
 
-  return {openBack, depth: () => stack.length};
+  /** a browser goes back over an entry in its own time (Firefox): one opened before that would be the one it takes */
+  const whenSettled = (then: () => void) => {
+    let done = false;
+    const once = () => {
+      if (!done) then();
+      done = true;
+    };
+    if (ours || pending) waiting.push(once);
+    // a browser that never says it went back does not keep it waiting for good
+    setTimeout(once, ours || pending ? 500 : 0);
+  };
+
+  return {openBack, whenSettled, depth: () => stack.length};
 };
 
 const PAGE = Math.random().toString(36).slice(2);
@@ -140,6 +158,9 @@ const stack = typeof window === "undefined" ? null : backStack(window as unknown
  * the function given back is called when it is closed any other way */
 export const openBack = (onBack: () => void, onForward?: () => void): (() => void) =>
   stack?.openBack(onBack, onForward) ?? (() => {});
+
+/** calls `then` once the entries closed just now are gone back over (none: at once, after this press) */
+export const whenSettled = (then: () => void) => void stack?.whenSettled(then);
 
 /** a part's entry while `open`: Back calls the latest `onBack` */
 export const useBack = (open: boolean, onBack: () => void) => {

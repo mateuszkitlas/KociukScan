@@ -32,12 +32,12 @@ const unzoomed = (place: {left: number; top: number}, zoom: number) => ({
 
 /** how far from the window's edges at least */
 /**
- * where the floating parts and the dialogs are put: the element the browser shows on the whole screen when there is
- * one (outside it nothing is drawn), else a panel open in the browser's top
- * layer (the main menu's, ui/MainMenu.tsx: a dropdown or a tip of it over it), else the body
+ * where the floating parts and the dialogs are put: a panel open in the browser's top layer (the main menu's,
+ * ui/MainMenu.tsx: a dropdown or a tip of it over it), over all else, else the element the browser shows on the whole
+ * screen when there is one (outside it nothing is drawn), else the body
  */
 export const layerRoot = (): Element =>
-  document.fullscreenElement ?? [...document.querySelectorAll("dialog[open][data-layer]")].at(-1) ?? document.body;
+  [...document.querySelectorAll("dialog[open][data-layer]")].at(-1) ?? document.fullscreenElement ?? document.body;
 
 export const MARGIN = 4;
 

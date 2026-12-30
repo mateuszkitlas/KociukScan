@@ -8,6 +8,8 @@
 }
 
 .dialog {
+  /* the keyboard's focus when it opens, not a control */
+  outline: none;
   display: flex;
   flex-direction: column;
   width: min(560px, calc(var(--frame-width, 100vw) - 32px));
