@@ -12,7 +12,8 @@
   "type": "module",
   "packageManager": "pnpm@12.23.0",
   "appKit": {
-    "prefix": "/kociukscan/"
+    "prefix": "/kociukscan/",
+    "icon": "kociukscan"
   },
   "dependencies": {
     "open": "^9.1.0",
