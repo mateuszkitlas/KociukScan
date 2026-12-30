@@ -6,7 +6,7 @@ import {tmpdir} from "node:os";
 import {basename, join} from "node:path";
 import {finished} from "node:stream/promises";
 import pdfkit from "pdfkit";
-import type {Sharp} from "sharp";
+import sharp, {type Sharp} from "sharp";
 import {processPages, type ProcessPage} from "../native/logic.ts";
 import type {Book, DjvuEncoding, ExportFormat, ExportResult} from "../native/types.ts";
 import {renderPage} from "./pages.ts";
@@ -93,14 +93,22 @@ const encoders: Record<
   "bw-lossy": {tool: "cjb2", args: ["-lossy"], toInput: toPbm},
 };
 
+/** the resolutions the programs take: a page of more is drawn at their most, as big on paper */
+const MOST_DPI = {c44: 4800, cjb2: 1200};
+const LEAST_DPI = 25;
+
 /** the DjVu's writer, once its programs are found */
 const djvuWriter = async (encoding: DjvuEncoding) => {
   const {tool, args, toInput} = encoders[encoding];
   const tools = await findTools([tool, "djvm"], "DjVu export", "djvu");
   return (path: string, job: ExportJob) =>
     writeDjvu(path, job, tools.djvm, async (page, input, djvu) => {
-      await fs.writeFile(input, await toInput(await renderPage(job.tmpPath, page)));
-      await runTool(tools[tool], ["-dpi", String(Math.round(page.dpi)), ...args, input, djvu]);
+      const dpi = Math.max(LEAST_DPI, Math.min(MOST_DPI[tool], Math.round(page.dpi)));
+      const drawn = await renderPage(job.tmpPath, page);
+      const width = Math.max(1, Math.round((page.crop.width * dpi) / page.dpi));
+      const image = dpi < Math.round(page.dpi) ? sharp(await drawn.png().toBuffer()).resize({width}) : drawn;
+      await fs.writeFile(input, await toInput(image));
+      await runTool(tools[tool], ["-dpi", String(dpi), ...args, input, djvu]);
       await fs.rm(input);
     });
 };

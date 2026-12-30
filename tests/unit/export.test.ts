@@ -63,3 +63,18 @@ test("one export at a time, the next once it ends", async () => {
   assert.ok(readFileSync(file).toString("latin1").startsWith("%PDF"));
   await service.saved();
 });
+
+test(
+  "a page of more dots an inch than cjb2 takes, as big on paper",
+  {skip: !installed && "DjVuLibre is not installed"},
+  async () => {
+    const service = await serviceWithPages("fine", () => Promise.resolve(file));
+    const {book, rev} = await service.init();
+    service.setBook({...book, djvu: "bw", pages: book.pages.map((page) => ({...page, dpi: 2400}))}, "page", rev);
+    assert.ok(await service.exportBook("djvu"));
+    const info = execFileSync("djvudump", [file], {encoding: "utf8"});
+    // the crop frame's 94 px at 2400 dpi
+    assert.match(info, /47x47, v\d+, 1200 dpi/);
+    await service.saved();
+  },
+);

@@ -57,3 +57,19 @@ test("a file's address, on Linux and on Windows", () => {
   assert.equal(fileUrl("/home/a b/#1.png"), "file:///home/a%20b/%231.png");
   assert.equal(fileUrl("C:\\Users\\a b\\tmp/1.png"), "file:///C:/Users/a%20b/tmp/1.png");
 });
+
+test("the contrast of a 16-bit page is that of an 8-bit one", async () => {
+  const pixels = Uint16Array.from({length: 100 * 60}, (_, i) => (i % 100 < 50 ? 60 : 200) * 257);
+  await sharp(pixels, {raw: {width: 100, height: 60, channels: 1}})
+    .toColourspace("grey16")
+    .png()
+    .toFile(idToPng(dir, 3));
+  assert.equal((await sharp(idToPng(dir, 3)).metadata()).depth, "ushort");
+  const crop = {left: 5, top: 5, width: 80, height: 40};
+  const image = await renderPage(dir, {id: 3, dpi: 200, rotate: 0, contrast: 1.5, crop});
+  const {data, info} = await sharp(await image.png().toBuffer())
+    .toColourspace("srgb")
+    .raw()
+    .toBuffer({resolveWithObject: true});
+  assert.deepEqual([data[0], data[70 * info.channels]], [26, 236]);
+});

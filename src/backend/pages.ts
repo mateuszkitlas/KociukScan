@@ -127,5 +127,7 @@ export const renderPage = async (tmpPath: string, page: ProcessPage) => {
     crop.left + crop.width <= box.maxX - box.minX - 1 &&
     crop.top + crop.height <= box.maxY - box.minY - 1;
   const cropped = within ? turned.extract(crop) : await cropPast(turned, (metadata.channels ?? 3) <= 2, crop);
-  return cropped.linear(contrast, 128 - 128 * contrast);
+  // cut within, a 16-bit image stays one, its middle grey 257 times as large
+  const middle = within && metadata.depth === "ushort" ? 128 * 257 : 128;
+  return cropped.linear(contrast, middle - middle * contrast);
 };
