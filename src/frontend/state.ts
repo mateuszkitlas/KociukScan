@@ -11,8 +11,8 @@ import {
   type StateUnion,
 } from "../native/state.ts";
 import {usePartialState} from "./react.ts";
-import {backend, type InitProps, invoke, ToldError} from "./backend.ts";
-import {arrayGet, movedIndex, moveItem, satisfies, toError, validIndex} from "../native/utils.ts";
+import {backend, type InitProps, invoke, telling} from "./backend.ts";
+import {arrayGet, movedIndex, moveItem, satisfies, validIndex} from "../native/utils.ts";
 import {useMemo} from "react";
 import {tell} from "../../kit/ui/ask.ts";
 import {isPhone} from "../../kit/ui/device.ts";
@@ -70,14 +70,7 @@ export const useKociukState = ({scanningMany, ...props}: InitProps) => {
       return Object.assign(set, {
         invoke: invoke(report),
         /** files' pages imported (picked, dropped, photographed); what goes wrong is told */
-        upload: (files: File[], from?: ImportSource) =>
-          backend()
-            .importFiles(files, from)
-            .catch((e) => {
-              const message = toError(e).message;
-              report(message);
-              throw new ToldError(message);
-            }),
+        upload: (files: File[], from?: ImportSource) => telling(backend().importFiles(files, from), report),
         current: {
           rotate: (deltaDeg: number) =>
             setPages((_, rs) => withCurrentProps(rs, (p) => ({rotate: p.rotate + deltaDeg}))),

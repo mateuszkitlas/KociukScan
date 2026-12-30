@@ -2,7 +2,7 @@
 // stopped, a server made up in place of `fetch`.
 import assert from "node:assert/strict";
 import {after, mock, test} from "node:test";
-import {backend, connect} from "../../src/frontend/backend.ts";
+import {backend, connect, telling, ToldError} from "../../src/frontend/backend.ts";
 
 const sent: string[] = [];
 let onImport = () => {};
@@ -54,6 +54,16 @@ test("an error that came after its status is an error all the same", async () =>
   late = {error: "a.pdf has no pages."};
   await assert.rejects(backend().importFiles([new File(["x"], "a.pdf")]), /has no pages/);
   late = undefined;
+});
+
+test("what goes wrong is told without Electron's own words before it", async () => {
+  const told: string[] = [];
+  const call = Promise.reject(new Error("Error invoking remote method 'importFiles': Error: a.pdf has no pages."));
+  await assert.rejects(
+    telling(call, (message) => told.push(message)),
+    ToldError,
+  );
+  assert.deepEqual(told, ["a.pdf has no pages."]);
 });
 
 test("the stream refused (the server restarting) is asked for again, and what was missed asked for", () => {

@@ -184,17 +184,17 @@ export const connect = async () => {
 /** an error the user has been told of already (a dialog): the action it stopped needs nothing more */
 export class ToldError extends Error {}
 
-/** the endpoints, typed; what goes wrong is told to `onError`, then thrown as a ToldError */
+/** what a call to the computer gives; what goes wrong is told to `onError`, then thrown as a ToldError */
+export const telling = <T>(call: Promise<T>, onError: (message: string) => void) =>
+  call.catch((e: unknown): never => {
+    // Electron prefixes errors thrown in the main process with where they came from.
+    const message = toError(e).message.replace(/^Error invoking remote method '[^']*': (Error: )?/, "");
+    onError(message);
+    throw new ToldError(message);
+  });
+
+/** the endpoints, typed; what goes wrong is told to `onError` */
 export const invoke = (onError: (message: string) => void) =>
-  genInvoke<MainEndpoints>((...args) =>
-    backend()
-      .invoke(...args)
-      .catch((e) => {
-        // Electron prefixes errors thrown in the main process with where they came from.
-        const message = toError(e).message.replace(/^Error invoking remote method '[^']*': (Error: )?/, "");
-        onError(message);
-        throw new ToldError(message);
-      }),
-  );
+  genInvoke<MainEndpoints>((...args) => telling(backend().invoke(...args), onError));
 
 export type InitProps = Awaited<ReturnType<MainEndpoints["init"]>>;
