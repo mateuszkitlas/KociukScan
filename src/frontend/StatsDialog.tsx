@@ -4,6 +4,7 @@ import {useEffect, useState} from "react";
 import {formatTime} from "../../kit/client/format.ts";
 import {Dialog} from "../../kit/ui/Dialog.tsx";
 import {dayKey, lastDays, type Stats, type Tally} from "../native/stats.ts";
+import {BOOK_FORMATS, type ExportFormat} from "../native/types.ts";
 import {run} from "./actions.ts";
 import {invoke} from "./backend.ts";
 import styles from "./StatsDialog.module.css";
@@ -12,8 +13,10 @@ const ROWS: [string, (tally: Tally) => string][] = [
   ["Pages scanned", (t) => String(t.scanned)],
   ["Pages photographed", (t) => String(t.photographed)],
   ["Pages imported", (t) => String(t.imported)],
-  ["Exports to PDF", (t) => String(t.pdf)],
-  ["Exports to DjVu", (t) => String(t.djvu)],
+  ...(Object.keys(BOOK_FORMATS) as ExportFormat[]).map((format): [string, (tally: Tally) => string] => [
+    `Exports to ${BOOK_FORMATS[format].name}`,
+    (t) => String(t[format]),
+  ]),
   ["Pages exported", (t) => String(t.exportedPages)],
   ["Time at the scanner", (t) => formatTime(t.scanningMs / 1000)],
 ];

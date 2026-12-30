@@ -10,18 +10,8 @@ import {MainMenu} from "../../kit/ui/MainMenu.tsx";
 import {Toolbar, ToolbarSeparator, ToolbarSpacer, ToolbarTitle} from "../../kit/ui/Toolbar.tsx";
 import {HelpButton} from "../../kit/ui/Tooltip.tsx";
 import {fullscreenItem, viewMenuItems} from "../../kit/ui/viewMenu.ts";
-import type {ExportFormat} from "../native/types.ts";
-import {
-  run,
-  deletePage,
-  exportBook,
-  formatNames,
-  importFiles,
-  scanAgain,
-  scanMany,
-  scanOne,
-  stopScanning,
-} from "./actions.ts";
+import {BOOK_FORMATS, type ExportFormat} from "../native/types.ts";
+import {run, deletePage, exportBook, importFiles, scanAgain, scanMany, scanOne, stopScanning} from "./actions.ts";
 import {backend} from "./backend.ts";
 import {isCamera} from "./cameras.ts";
 import {Keys} from "./Keys.tsx";
@@ -39,7 +29,7 @@ const turns: {deg: number; icon: IconName; badge: string; title: string}[] = [
 
 /** starts the export; while it runs, stops it (its progress is in the status bar) */
 const ExportButton = ({state, set, format}: StatePair & {format: ExportFormat}) => {
-  const name = formatNames[format];
+  const name = BOOK_FORMATS[format].name;
   const running = state.kind === "exporting" && state.format === format;
   return (
     <IconButton

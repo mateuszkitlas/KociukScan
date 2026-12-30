@@ -10,7 +10,8 @@ import {StatusBar, type StatusItem} from "../../kit/ui/StatusBar.tsx";
 import {TabBar, type TabItem} from "../../kit/ui/Tabs.tsx";
 import {Tips} from "../../kit/ui/Tooltip.tsx";
 import {useLatest} from "../../kit/ui/useLatest.ts";
-import {formatNames, importFiles, pageCount, progressText, run} from "./actions.ts";
+import {importFiles, pageCount, progressText, run} from "./actions.ts";
+import {BOOK_FORMATS} from "../native/types.ts";
 import {AppToolbar} from "./AppToolbar.tsx";
 import type {InitProps} from "./backend.ts";
 import {Camera} from "./Camera.tsx";
@@ -47,7 +48,7 @@ const AppStatusBar = ({state, narrow}: StatePair & {narrow: boolean}) => {
       ),
     });
   if (state.kind === "exporting")
-    progress("export", formatNames[state.format], state.processedPages, count, state.startedAt);
+    progress("export", BOOK_FORMATS[state.format].name, state.processedPages, count, state.startedAt);
   else if (state.kind === "importing")
     if (state.file) progress("import", `Importing ${state.file}`, state.done, state.total, state.startedAt);
     else right.push({key: "import", content: "Importing…"});

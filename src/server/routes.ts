@@ -20,7 +20,7 @@ import type {Route} from "../../kit/server/api.ts";
 import {answer, readJsonBody, startEventStream} from "../../kit/server/http.ts";
 import {extensionOf} from "../backend/import.ts";
 import {createService, type Service} from "../backend/service.ts";
-import type {ExportFormat} from "../native/types.ts";
+import {BOOK_FORMATS, exportName, exportResult, isExportFormat, type ExportResult} from "../native/types.ts";
 import {toError} from "../native/utils.ts";
 
 /** the endpoints a page may call over HTTP (not importFiles with paths: a page names no files on this computer) */
@@ -132,8 +132,6 @@ const sendFile = async (response: ServerResponse, path: string, headers: Record<
   return true;
 };
 
-const exportTypes: Record<ExportFormat, string> = {pdf: "application/pdf", djvu: "image/vnd.djvu"};
-
 /** the routes, with the book in `data`/book (the checkout's data/, gitignored) and PDFKit's font in `fontPath`;
  * `beat`: how often something is sent where there is nothing to say (ms) */
 export const kociukscanRoutes = (data: string, fontPath: string, beat = HEARTBEAT_MS): Route[] => {
@@ -157,7 +155,7 @@ export const kociukscanRoutes = (data: string, fontPath: string, beat = HEARTBEA
     send,
     exportTo: async (format) => {
       await fs.mkdir(exports, {recursive: true});
-      return join(exports, `Book.${format}`);
+      return join(exports, exportName(format));
     },
   });
   service.catch(() => undefined); // said by each call, which awaits it
@@ -177,8 +175,8 @@ export const kociukscanRoutes = (data: string, fontPath: string, beat = HEARTBEA
       return answer(response, 400, {error: "a book's resolution, a number"});
     }
     // the format becomes the export's file name (Book.<format>): one of the formats, never a path out of exports/
-    if (name === "exportBook" && !Object.hasOwn(exportTypes, String(args[0]))) {
-      return answer(response, 400, {error: "pdf or djvu"});
+    if (name === "exportBook" && !isExportFormat(args[0])) {
+      return answer(response, 400, {error: Object.keys(BOOK_FORMATS).join(" or ")});
     }
     if ((name === "scanOne" || name === "scanMany") && !deviceNamed(args[0])) {
       return answer(response, 400, {error: "a scanner's name"});
@@ -186,10 +184,7 @@ export const kociukscanRoutes = (data: string, fontPath: string, beat = HEARTBEA
     const endpoint = (await service)[name as (typeof callable)[number]] as (...args: unknown[]) => unknown;
     const work = async () => {
       const value = await endpoint(...args);
-      if (name !== "exportBook" || !value) return value;
-      // where it is on this computer is not the page's: it downloads it by name
-      const {file, bytes, pages} = value as {file: string; bytes: number; pages: number};
-      return {file, bytes, pages};
+      return name === "exportBook" && value ? exportResult(value as ExportResult) : value;
     };
     return answerLate(response, work(), beat);
   };
@@ -235,11 +230,11 @@ export const kociukscanRoutes = (data: string, fontPath: string, beat = HEARTBEA
   };
 
   const download: Route = async (request, response, url) => {
-    const match = url.pathname.match(/^\/api\/exports\/(Book\.(pdf|djvu))$/);
-    if (!match) return false;
-    const [, file, format] = match;
+    const format = url.pathname.match(/^\/api\/exports\/Book\.(\w+)$/)?.[1];
+    if (!isExportFormat(format)) return false;
+    const file = exportName(format);
     return sendFile(response, join(exports, file), {
-      "Content-Type": exportTypes[format as ExportFormat],
+      "Content-Type": BOOK_FORMATS[format].type,
       "Content-Disposition": `attachment; filename="${file}"`,
       "Cache-Control": "no-store",
     });

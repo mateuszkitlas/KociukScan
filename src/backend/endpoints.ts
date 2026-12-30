@@ -6,23 +6,17 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {dialog, ipcMain, webContents} from "electron";
 import open from "open";
-import type {ExportFormat} from "../native/types.ts";
+import {BOOK_FORMATS, exportName, exportResult, type ExportFormat} from "../native/types.ts";
 import {registerEndpoints, type AnyFun, type SRecord} from "../native/utils.ts";
 import {extensionOf} from "./import.ts";
 import type {ImportSource} from "../native/stats.ts";
 import {createService} from "./service.ts";
 
-const formats: Record<ExportFormat, {name: string; extension: string}> = {
-  pdf: {name: "PDF document", extension: "pdf"},
-  djvu: {name: "DjVu document", extension: "djvu"},
-};
-
 /** where the book goes, chosen in the system's dialog */
 const askWhere = async (format: ExportFormat) => {
-  const {name, extension} = formats[format];
   const {canceled, filePath} = await dialog.showSaveDialog({
-    defaultPath: `Book.${extension}`,
-    filters: [{name, extensions: [extension, extension.toUpperCase()]}],
+    defaultPath: exportName(format),
+    filters: [{name: `${BOOK_FORMATS[format].name} document`, extensions: [format, format.toUpperCase()]}],
   });
   return canceled ? undefined : filePath;
 };
@@ -55,8 +49,7 @@ const endpoints = async (app: Electron.App) => {
       const written = await service.exportBook(format);
       if (!written) return;
       await open(written.path);
-      const {file, bytes, pages} = written;
-      return {file, bytes, pages};
+      return exportResult(written);
     },
     closeApp: async () => {
       await service.saved();

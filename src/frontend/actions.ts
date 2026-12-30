@@ -5,12 +5,10 @@ import {holdPage} from "../../kit/client/devReload.ts";
 import {askConfirm} from "../../kit/ui/ask.ts";
 import {isPhone} from "../../kit/ui/device.ts";
 import {replacePage, type PageAt} from "../native/state.ts";
-import type {ExportFormat} from "../native/types.ts";
+import {BOOK_FORMATS, type ExportFormat} from "../native/types.ts";
 import {backend, ToldError} from "./backend.ts";
 import {isCamera} from "./cameras.ts";
 import type {SetState, StatePair} from "./state.ts";
-
-export const formatNames: Record<ExportFormat, string> = {pdf: "PDF", djvu: "DjVu"};
 
 /** an action started by a press: what went wrong it has told already (ToldError); anything else is a fault, left to be
  * reported (the kit's client/errors.ts) */
@@ -102,7 +100,10 @@ export const exportBook = async (set: SetState, format: ExportFormat) => {
 };
 
 /** what Import takes: PDF, DjVu and images */
-export const IMPORTED = ".pdf,.djvu,.djv,application/pdf,image/vnd.djvu,image/*";
+export const IMPORTED = [
+  ...Object.values(BOOK_FORMATS).flatMap(({type, extensions}) => [...extensions.map((e) => `.${e}`), type]),
+  "image/*",
+].join(",");
 
 /** files chosen in the system's picker (none: cancelled) */
 export const pickFiles = (accept: string) =>

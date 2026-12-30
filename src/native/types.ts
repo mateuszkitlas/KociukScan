@@ -86,7 +86,19 @@ export const defaultPageProps: PageProps = {
   color: {contrast: 0},
 };
 
+/** the formats a book is exported to, and imported from; each one's key is the extension its export is given */
 export type ExportFormat = "pdf" | "djvu";
+
+export const BOOK_FORMATS: Record<ExportFormat, {name: string; type: string; extensions: string[]}> = {
+  pdf: {name: "PDF", type: "application/pdf", extensions: ["pdf"]},
+  djvu: {name: "DjVu", type: "image/vnd.djvu", extensions: ["djvu", "djv"]},
+};
+
+export const isExportFormat = (value: unknown): value is ExportFormat =>
+  typeof value === "string" && Object.hasOwn(BOOK_FORMATS, value);
+
+/** an export's file name */
+export const exportName = (format: ExportFormat) => `Book.${format}`;
 
 /** a book written: where, how big */
 export interface ExportResult {
@@ -94,3 +106,6 @@ export interface ExportResult {
   bytes: number;
   pages: number;
 }
+
+/** what a page is told of a book written: not where it is on the computer */
+export const exportResult = ({file, bytes, pages}: ExportResult): ExportResult => ({file, bytes, pages});

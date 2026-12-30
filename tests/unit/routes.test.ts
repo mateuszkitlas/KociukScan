@@ -121,6 +121,14 @@ test("an image imported: a page of the book, its image served; another path not"
   assert.equal((await call("exportBook", ["pdf/../../outside"])).status, 400);
   assert.equal((await call("exportBook", ["toString"])).status, 400);
   assert.equal(existsSync(join(dir, "outside")), false);
+  // exported, told by its name alone, and downloaded by it
+  const {value} = (await (await call("exportBook", ["pdf"])).json()) as {value: {file: string}};
+  assert.deepEqual(Object.keys(value), ["file", "bytes", "pages"]);
+  const exported = await fetch(`${base}/api/exports/${value.file}`);
+  assert.equal(exported.status, 200);
+  assert.equal(exported.headers.get("content-type"), "application/pdf");
+  assert.equal((await fetch(`${base}/api/exports/Book.djvu`)).status, 404);
+  assert.equal((await fetch(`${base}/api/exports/Book.toString`)).status, 404);
 });
 
 test("a file whose import is stopped while it comes is not imported; a camera's photo is", async () => {

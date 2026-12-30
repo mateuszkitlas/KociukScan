@@ -7,7 +7,7 @@ import {promises as fs} from "node:fs";
 import {tmpdir} from "node:os";
 import {basename, extname, join} from "node:path";
 import sharp from "sharp";
-import type {Page} from "../native/types.ts";
+import {BOOK_FORMATS, type ExportFormat, type Page} from "../native/types.ts";
 import {idToPng, idToThumbnail, idToView} from "../native/utils.ts";
 import {ownDpi, savePage} from "./pages.ts";
 import {findTools, runTool} from "./tools.ts";
@@ -31,20 +31,14 @@ export interface ImportJob {
   progress: (progress: ImportProgress) => void;
 }
 
-const importFormats = {
-  pdf: ["pdf"],
-  djvu: ["djvu", "djv"],
-  image: ["png", "jpg", "jpeg", "tif", "tiff", "webp", "gif", "avif"],
-};
-
-type Kind = keyof typeof importFormats;
-
 /** a sent file's kind, all that is used of its name (none: a photo's) */
 export const extensionOf = (name: string) => name.match(/\.([a-z0-9]{1,5})$/i)?.[1]?.toLowerCase() ?? "jpg";
 
-const kindOf = (path: string): Kind => {
+/** a book's format by its extension; anything else is taken for an image */
+const kindOf = (path: string): ExportFormat | "image" => {
   const extension = extname(path).slice(1).toLowerCase();
-  return importFormats.pdf.includes(extension) ? "pdf" : importFormats.djvu.includes(extension) ? "djvu" : "image";
+  const formats = Object.keys(BOOK_FORMATS) as ExportFormat[];
+  return formats.find((format) => BOOK_FORMATS[format].extensions.includes(extension)) ?? "image";
 };
 
 /** a page as read from its file: the image to store and its resolution */
