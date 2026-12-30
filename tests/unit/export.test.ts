@@ -72,9 +72,14 @@ test(
     const {book, rev} = await service.init();
     service.setBook({...book, djvu: "bw", pages: book.pages.map((page) => ({...page, dpi: 2400}))}, "page", rev);
     assert.ok(await service.exportBook("djvu"));
-    const info = execFileSync("djvudump", [file], {encoding: "utf8"});
+    // the page's INFO chunk: its width and height, two bytes of versions, its resolution
+    const djvu = readFileSync(file);
+    const info = djvu.indexOf("INFO") + 8;
     // the crop frame's 94 px at 2400 dpi
-    assert.match(info, /47x47, v\d+, 1200 dpi/);
+    assert.deepEqual(
+      [djvu.readUInt16BE(info), djvu.readUInt16BE(info + 2), djvu.readUInt16LE(info + 6)],
+      [47, 47, 1200],
+    );
     await service.saved();
   },
 );
