@@ -65,30 +65,41 @@ const electronBackend = (bridge: Bridge, tmpPath: () => string): Backend => ({
   exported: () => undefined,
 });
 
-/** a JSON answer's value, or its error as one */
+/** a JSON answer's value, or its error as one (one that came late has the status sent before it: 200) */
 const valueOf = async (response: Response) => {
   const body = (await response.json().catch(() => ({}))) as {value?: unknown; error?: string};
-  if (!response.ok) throw new Error(body.error ?? `${response.status} ${response.statusText}`);
+  if (!response.ok || body.error !== undefined)
+    throw new Error(body.error ?? `${response.status} ${response.statusText}`);
   return body.value;
 };
+
+/** how long after the server refused the stream it is asked for it again (ms) */
+const EVENTS_RETRY_MS = 3000;
 
 const webBackend = (): Backend => {
   const listeners = new Map<string, Set<Listener>>();
   const reconnects = new Set<() => void>();
-  // one stream for every broadcast; the browser opens it again by itself when it drops
-  const events = new EventSource(`${apiUrl("/api/events")}?x-app=${encodeURIComponent(appName())}`);
   let lost = false;
   let importStops = 0;
-  events.onerror = () => void (lost = true);
-  events.onopen = () => {
-    if (!lost) return;
-    lost = false;
-    reconnects.forEach((listener) => listener());
+  // one stream for every broadcast; the browser opens it again by itself when it drops, but not when it was answered
+  // with an error (the launcher's, while this server restarts)
+  const listen = () => {
+    const events = new EventSource(`${apiUrl("/api/events")}?x-app=${encodeURIComponent(appName())}`);
+    events.onerror = () => {
+      lost = true;
+      if (events.readyState === EventSource.CLOSED) setTimeout(listen, EVENTS_RETRY_MS);
+    };
+    events.onopen = () => {
+      if (!lost) return;
+      lost = false;
+      reconnects.forEach((listener) => listener());
+    };
+    events.onmessage = (event: MessageEvent<string>) => {
+      const {channel, args} = JSON.parse(event.data) as {channel: string; args: unknown[]};
+      listeners.get(channel)?.forEach((listener) => listener(...args));
+    };
   };
-  events.onmessage = (event: MessageEvent<string>) => {
-    const {channel, args} = JSON.parse(event.data) as {channel: string; args: unknown[]};
-    listeners.get(channel)?.forEach((listener) => listener(...args));
-  };
+  listen();
   const post = async (path: string, init: RequestInit) => {
     await serverReady();
     return valueOf(await fetch(apiUrl(path), {method: "POST", ...init}));

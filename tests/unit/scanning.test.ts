@@ -48,16 +48,20 @@ test(
       writeFileSync(go, "");
       while (existsSync(started)) await setTimeout(10);
     };
-    service.setBook({...(await service.init()).book, delay: 0});
+    const {book, rev} = await service.init();
+    service.setBook({...book, delay: 0}, "page", rev);
 
     const many = service.scanMany();
     await finishScan();
     await scanStarted();
+    // a page opened meanwhile is told, so that it can stop it
+    assert.equal((await service.init()).scanningMany, true);
     service.scanAbort();
     await assert.rejects(service.scanMany(), /busy/);
     await assert.rejects(service.scanOne(), /busy/);
     await finishScan();
     await many;
+    assert.equal((await service.init()).scanningMany, false);
     assert.equal(await pages(), 1);
 
     const one = service.scanOne();

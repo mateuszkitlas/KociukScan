@@ -131,8 +131,9 @@ const PhoneBody = (statePair: StatePair) => {
 export const App = ({loading, ...props}: InitProps & {loading?: boolean}) => {
   const [state, set] = useKociukState(props);
   const statePair = {state, set};
-  useEffect(() => (loading ? undefined : registerRendererEndpoints(set, props.book)), [loading, set, props.book]);
-  useBookSync(state.book, set, loading);
+  const {book, rev} = props;
+  useEffect(() => (loading ? undefined : registerRendererEndpoints(set, {book, rev})), [loading, set, book, rev]);
+  useBookSync(state, set, loading);
   useKeyboardShortcuts(statePair, loading);
   const dropping = useFileDrop(statePair, loading);
   const narrow = useNarrow();

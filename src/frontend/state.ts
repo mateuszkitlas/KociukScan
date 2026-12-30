@@ -34,7 +34,7 @@ const derive = (state: State) => {
 
 type Crop = {x: number; y: number; width: number; height: number};
 
-export const useKociukState = (props: InitProps) => {
+export const useKociukState = ({scanningMany, ...props}: InitProps) => {
   const [state, set] = usePartialState(
     satisfies<StateCommon>({
       allowPageResize: false,
@@ -42,7 +42,7 @@ export const useKociukState = (props: InitProps) => {
       device: isPhone() && hasCamera() ? CAMERA : undefined,
       ...props,
     }),
-    satisfies<StateUnion>({kind: "nothing"}),
+    satisfies<StateUnion>({kind: scanningMany ? "scanning many" : "nothing"}),
     derive,
   );
   type SState = typeof state;

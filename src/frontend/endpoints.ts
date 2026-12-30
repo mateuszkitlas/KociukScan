@@ -26,34 +26,94 @@ const clientId = Math.random().toString(36).slice(2);
 /** the book as this page last sent it or heard it: what came from elsewhere is not sent back */
 let synced = "";
 
-/** the book from elsewhere (the service, another page) taken as this page's */
-const takeBook = (set: SetState, book: Book) => {
+/** the service's last change this page has heard of (state.rev, once React has drawn it) */
+let heard = 0;
+
+type Sent = {book: Book; rev: number};
+
+/** the newest book to send, while one before it is on its way */
+let unsent: Sent | undefined;
+let sending = false;
+
+/** the book from elsewhere (the service, another page) taken as this page's, unless this page has a newer one */
+const takeBook = (set: SetState, {book, rev}: Sent) => {
+  if (rev <= heard) return;
+  heard = rev;
+  unsent = undefined;
   synced = JSON.stringify(book);
-  set({book});
+  set({book, rev});
+};
+
+/** books sent one at a time and only the newest, so that an older one never comes after it */
+const sendBook = async (set: SetState, sent: Sent) => {
+  unsent = sent;
+  if (sending) return;
+  sending = true;
+  while (unsent) {
+    const {book, rev}: Sent = unsent;
+    unsent = undefined;
+    try {
+      const newer = await set.invoke("setBook", book, clientId, rev);
+      if (newer) takeBook(set, newer);
+    } catch {
+      synced = ""; // told; sent again with the next change, or once the service is reached again
+    }
+  }
+  sending = false;
 };
 
 /** sends the book whenever this page changes it */
-export const useBookSync = (book: Book, set: SetState, paused?: boolean) =>
+export const useBookSync = ({book, rev}: Sent, set: SetState, paused?: boolean) =>
   useEffect(() => {
     if (paused) return;
     const json = JSON.stringify(book);
     if (json === synced) return;
     synced = json;
-    // not reached: told; the next change sends the whole book again
-    run(set.invoke("setBook", book, clientId));
-  }, [book, set, paused]);
+    void sendBook(set, {book, rev});
+  }, [book, rev, set, paused]);
+
+/** whether the computer's scanner scans many: this page may have been opened, or away, meanwhile */
+const takeScanning = (set: SetState, many: boolean) =>
+  set((rs) =>
+    rs.camera || rs.kind !== (many ? "nothing" : "scanning many")
+      ? rs
+      : {...rs, kind: many ? "scanning many" : "nothing"},
+  );
+
+/** what this page missed while it could not hear: all as it is now */
+const refresh = (set: SetState) =>
+  run(
+    set.invoke("init").then(({scanningMany, ...now}) => {
+      takeScanning(set, scanningMany);
+      if (now.rev > heard) takeBook(set, now);
+      // a change that did not reach the service, which has no newer one: sent now
+      else if (!synced) set(({book}) => ({book: {...book}}));
+    }),
+  );
 
 const endpoints = (set: SetState) =>
   ({
     /** a page the service added to the book: scanned (a beep), imported, photographed */
-    pageAdded: (page: Page, scanned?: boolean) => {
+    pageAdded: (page: Page, scanned: boolean, rev: number) => {
       if (scanned) beep();
-      set.pages((pages) => (pages.some((p) => p.id === page.id) ? pages : [...pages, page]));
+      if (rev <= heard) return;
+      if (rev > heard + 1) return refresh(set); // one before it was missed
+      heard = rev;
+      set(({book}) => ({
+        rev,
+        book: book.pages.some((p) => p.id === page.id) ? book : {...book, pages: [...book.pages, page]},
+      }));
     },
-    /** the book as another page changed it (none: as the service has it) */
-    book: (book: Book, from?: string) => {
-      if (from !== clientId) takeBook(set, book);
+    /** the book as a page changed it: another one, or this one (which may have changed it again since) */
+    book: (book: Book, from: string | undefined, rev: number) => {
+      if (from !== clientId) return takeBook(set, {book, rev});
+      if (rev <= heard) return;
+      if (rev > heard + 1) return refresh(set);
+      heard = rev;
+      set({rev});
     },
+    /** the computer's scanner has stopped scanning many */
+    scanningMany: (many: boolean) => takeScanning(set, many),
     exportProgress: (processedPages: number) => set((rs) => (rs.kind === "exporting" ? {...rs, processedPages} : {})),
     importProgress: ({file, done, total}: ImportProgress) =>
       set((rs) =>
@@ -66,19 +126,13 @@ const endpoints = (set: SetState) =>
 export type RendererEndpoints = ReturnType<typeof endpoints>;
 
 /** listens to the service; the function returned stops */
-export const registerRendererEndpoints = (set: SetState, initial: Book) => {
-  synced = JSON.stringify(initial);
+export const registerRendererEndpoints = (set: SetState, initial: Sent) => {
+  synced = JSON.stringify(initial.book);
+  heard = initial.rev;
   const stops = Object.entries(endpoints(set) as SRecord<AnyFun>).map(([channel, listener]) =>
     backend().on(channel, listener),
   );
-  // what it missed while it could not hear: the book as it is now
-  stops.push(
-    backend().onReconnect(() =>
-      set.invoke("init").then(
-        ({book}) => takeBook(set, book),
-        () => undefined, // told; the next reconnection asks again
-      ),
-    ),
-  );
+  stops.push(backend().onReconnect(() => refresh(set)));
+  refresh(set); // since `initial` came
   return () => stops.forEach((stop) => stop());
 };

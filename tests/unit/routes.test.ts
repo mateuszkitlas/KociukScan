@@ -3,15 +3,24 @@
 import assert from "node:assert/strict";
 import {createServer} from "node:http";
 import type {AddressInfo} from "node:net";
-import {existsSync, mkdtempSync, rmSync} from "node:fs";
+import {existsSync, mkdtempSync, readdirSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {Readable, Writable} from "node:stream";
 import {pipeline} from "node:stream/promises";
 import {after, before, test} from "node:test";
+import {setTimeout as sleep} from "node:timers/promises";
 import sharp from "sharp";
 import {apiHandler} from "../../kit/server/api.ts";
-import {capped, deviceNamed, dpiNumbered, imageType, kociukscanRoutes, pagesNumbered} from "../../src/server/routes.ts";
+import {
+  answerLate,
+  capped,
+  deviceNamed,
+  dpiNumbered,
+  imageType,
+  kociukscanRoutes,
+  pagesNumbered,
+} from "../../src/server/routes.ts";
 
 let base = "";
 let close = () => {};
@@ -112,4 +121,58 @@ test("an image imported: a page of the book, its image served; another path not"
   assert.equal((await call("exportBook", ["pdf/../../outside"])).status, 400);
   assert.equal((await call("exportBook", ["toString"])).status, 400);
   assert.equal(existsSync(join(dir, "outside")), false);
+});
+
+test("a file whose import is stopped while it comes is not imported; a camera's photo is", async () => {
+  const png = await sharp({create: {width: 40, height: 60, channels: 3, background: "#ffffff"}})
+    .png()
+    .toBuffer();
+  const pagesOf = async (query: string) => {
+    let finish = () => {};
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(png.subarray(0, 50));
+        finish = () => {
+          controller.enqueue(png.subarray(50));
+          controller.close();
+        };
+      },
+    });
+    const sending = fetch(`${base}/api/import?name=a.png${query}`, {
+      method: "POST",
+      body,
+      duplex: "half",
+    } as RequestInit);
+    while (!existsSync(join(dir, "uploads")) || !readdirSync(join(dir, "uploads")).length) await sleep(5);
+    await call("abortImport");
+    finish();
+    return ((await (await sending).json()) as {value: unknown[]}).value.length;
+  };
+  assert.equal(await pagesOf(""), 0);
+  assert.equal(await pagesOf("&from=camera"), 1);
+});
+
+test("an answer that takes long is begun before it is known: its value, or its error", async () => {
+  const works: Record<string, () => Promise<unknown>> = {
+    "/value": () => sleep(60).then(() => [1]),
+    "/error": () => sleep(60).then(() => Promise.reject(new Error("no scanner"))),
+    "/soon": () => Promise.reject(new Error("no scanner")),
+  };
+  const server = createServer((request, response) => {
+    answerLate(response, works[request.url ?? ""](), 10).catch(() => {
+      response.statusCode = 400;
+      response.end("{}");
+    });
+  });
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  const get = async (path: string) => {
+    const response = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}${path}`);
+    const text = await response.text();
+    return {status: response.status, late: text.startsWith(" "), body: JSON.parse(text) as unknown};
+  };
+  assert.deepEqual(await get("/value"), {status: 200, late: true, body: {value: [1]}});
+  assert.deepEqual(await get("/error"), {status: 200, late: true, body: {error: "no scanner"}});
+  assert.deepEqual(await get("/soon"), {status: 400, late: false, body: {}});
+  server.closeAllConnections();
+  server.close();
 });

@@ -10,6 +10,8 @@ export type StateCommon = {
   tmpPath: string;
   cPageIdx?: number;
   book: Book;
+  /** the last change of the book heard of, by the service's number (service.ts): what the book here has in it */
+  rev: number;
   allowPageResize: boolean;
   /** the scanner chosen in the settings (none: the first one found) */
   device?: string;

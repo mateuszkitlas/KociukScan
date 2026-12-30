@@ -33,12 +33,23 @@ export const createService = async (host: ServiceHost) => {
     exporting: false,
     abortScan: false,
     abortExport: false,
-    abortImport: false,
+    scanningMany: false,
+    /** how many times an import was stopped: each import looks for a stop since it began */
+    importStops: 0,
     book: newBook(),
   };
   await fs.mkdir(dataPath, {recursive: true});
-  const bookFile = jsonFile<Book>(join(dataPath, "book.json"));
-  state.book = await bookFile.load(state.book);
+  // Each change of the book has a number, one after another, told with it and kept in book.json beside the book. A page
+  // sends its book with the number of the last change it has heard of, so that one that has not heard of the newest (a
+  // phone just woken) does not write over them.
+  const bookFile = jsonFile<Book & {rev?: number}>(join(dataPath, "book.json"));
+  const {rev: started = Date.now(), ...kept} = await bookFile.load(state.book);
+  state.book = kept;
+  let rev = started;
+  /** the last change each page made, since the start */
+  const changedBy = new Map<string | undefined, number>();
+  /** the pages that came here since the start, and the change each came with */
+  const added: {page: Page; rev: number}[] = [];
   const statsFile = jsonFile<unknown>(join(dataPath, "stats.json"));
   let stats = readStats(await statsFile.load(undefined));
   const tally = (add: Partial<Tally>) => {
@@ -76,41 +87,37 @@ export const createService = async (host: ServiceHost) => {
     return savePage(dataPath, image, dpi);
   };
 
-  /** the book kept and told to every page but `from` (the page that changed it) */
-  const keep = (book: Book, from?: string) => {
+  const change = (book: Book) => {
     state.book = book;
-    bookFile.save(book);
-    broadcast("book", book, from);
+    bookFile.save({...book, rev: ++rev});
   };
 
   // Pages come here (scanned, imported, from a phone's camera) and go into the book at once, whether a page is
-  // open or not; each page hears of them. Until a page sends a book that has them, they are kept in it whatever it
-  // sends: one that had not heard of them yet would leave them out.
-  const fresh = new Map<number, Page>();
+  // open or not; each page hears of them.
   const addPage = (page: Page, scanned = false) => {
-    fresh.set(page.id, page);
-    state.book = {...state.book, pages: [...state.book.pages, page]};
-    bookFile.save(state.book);
-    broadcast("pageAdded", page, scanned);
+    change({...state.book, pages: [...state.book.pages, page]});
+    added.push({page, rev});
+    broadcast("pageAdded", page, scanned, rev);
   };
 
   return {
-    init: async () => ({tmpPath: dataPath, book: state.book}),
-    /** the files' pages (paths on this computer), each told to the pages as it comes; those that came */
-    importFiles: (paths: string[], from: ImportSource = "file") => {
-      state.abortImport = false;
-      return importFiles(paths, {
+    init: async () => ({tmpPath: dataPath, book: state.book, rev, scanningMany: state.scanningMany}),
+    /** the files' pages (paths on this computer), each told to the pages as it comes; those that came. `stops`:
+     * `importStops` when it began, when that was before this call (a file sent first) */
+    importFiles: (paths: string[], from: ImportSource = "file", stops = state.importStops) =>
+      importFiles(paths, {
         tmpPath: dataPath,
         dpi: state.book.dpi,
-        aborted: () => state.abortImport,
+        // a camera's photo is not what "Stop importing" (another page's, maybe) is about
+        aborted: () => from !== "camera" && state.importStops !== stops,
         add: (page) => {
           tally(from === "camera" ? {photographed: 1} : {imported: 1});
           addPage(page);
         },
         progress: (progress) => broadcast("importProgress", progress),
-      });
-    },
-    abortImport: () => void (state.abortImport = true),
+      }),
+    importStops: () => state.importStops,
+    abortImport: () => void state.importStops++,
     /** a page from the scanner, added to the book (`add` false: only made, for a page scanned again) */
     scanOne: (device?: string, add = true) =>
       withScanner(async () => {
@@ -120,12 +127,18 @@ export const createService = async (host: ServiceHost) => {
       }),
     scanMany: (device?: string) =>
       withScanner(async () => {
-        while (!state.abortScan) {
-          const scanned = await scan(device);
-          // stopped while it scanned: that page is not wanted
-          if (state.abortScan) break;
-          addPage(await save(scanned), true);
-          await sleep(state.book.delay);
+        state.scanningMany = true;
+        try {
+          while (!state.abortScan) {
+            const scanned = await scan(device);
+            // stopped while it scanned: that page is not wanted
+            if (state.abortScan) break;
+            addPage(await save(scanned), true);
+            await sleep(state.book.delay);
+          }
+        } finally {
+          state.scanningMany = false;
+          broadcast("scanningMany", false);
         }
       }),
     scanAbort: () => void (state.abortScan = true),
@@ -157,14 +170,22 @@ export const createService = async (host: ServiceHost) => {
     listDevices: () => STB.list(),
     /** what was done, counted */
     stats: (): Stats => stats,
-    /** the book as a page changed it, kept and told to the others (`from`: the page that changed it) */
-    setBook: (book: Book, from?: string) => {
+    /**
+     * the book as a page changed it (`from`: that page; `base`: the last change it had heard of), kept and told to
+     * every page. Not kept when another page changed it since: the book as it is, given back
+     */
+    setBook: (book: Book, from: string | undefined, base: number) => {
+      const newer = [...changedBy].some(([who, at]) => who !== from && at > base);
+      if (newer || !(base >= started)) return {book: state.book, rev};
+      // the pages that came since stay in it
       const has = new Set(book.pages.map((page) => page.id));
-      for (const id of has) fresh.delete(id);
-      const missing = [...fresh.values()];
-      // a page that had not heard of the newest pages: they stay, and it hears the book with them
-      if (missing.length) keep({...book, pages: [...book.pages, ...missing]});
-      else keep(book, from);
+      const missing = added.filter((a) => a.rev > base && !has.has(a.page.id)).map((a) => a.page);
+      const whole = missing.length ? {...book, pages: [...book.pages, ...missing]} : book;
+      // the same (a page added, sent back by each page that heard of it): no change
+      if (JSON.stringify(whole) === JSON.stringify(state.book)) return;
+      change(whole);
+      changedBy.set(from, rev);
+      broadcast("book", whole, from, rev);
     },
     /** once the book is on disk */
     saved: () => Promise.all([bookFile.saved(), statsFile.saved()]).then(() => {}),

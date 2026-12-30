@@ -31,7 +31,8 @@ const serviceWithPages = async (name: string, exportTo: () => Promise<string | u
     .png()
     .toBuffer();
   const pages = [await savePage(dataPath, image, 150), await savePage(dataPath, image, 150)];
-  service.setBook({...(await service.init()).book, pages});
+  const {book, rev} = await service.init();
+  service.setBook({...book, pages}, "page", rev);
   return service;
 };
 
@@ -40,7 +41,8 @@ test("a DjVu in each encoding", {skip: !installed && "DjVuLibre is not installed
   // the chunk each page's image is in: wavelets (BG44) or black and white (Sjbz)
   const chunks: Record<DjvuEncoding, string> = {color: "BG44", bw: "Sjbz", "bw-lossy": "Sjbz"};
   for (const [djvu, chunk] of Object.entries(chunks) as [DjvuEncoding, string][]) {
-    service.setBook({...(await service.init()).book, djvu});
+    const {book, rev} = await service.init();
+    service.setBook({...book, djvu}, "page", rev);
     assert.equal((await service.exportBook("djvu"))?.pages, 2);
     const written = readFileSync(file).toString("latin1");
     assert.ok(written.startsWith("AT&TFORM") && written.includes(chunk), djvu);

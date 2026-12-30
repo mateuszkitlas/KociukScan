@@ -24,7 +24,7 @@ const root = createRoot(document.getElementById("root")!);
 const draw = (app: ReactNode) => root.render(<StrictMode>{app}</StrictMode>);
 draw(
   <div inert style={{display: "contents"}}>
-    <App key="loading" loading tmpPath="" book={newBook()} />
+    <App key="loading" loading tmpPath="" book={newBook()} rev={0} scanningMany={false} />
   </div>,
 );
 

@@ -21,6 +21,7 @@ import {answer, readJsonBody, startEventStream} from "../../kit/server/http.ts";
 import {extensionOf} from "../backend/import.ts";
 import {createService, type Service} from "../backend/service.ts";
 import type {ExportFormat} from "../native/types.ts";
+import {toError} from "../native/utils.ts";
 
 /** the endpoints a page may call over HTTP (not importFiles with paths: a page names no files on this computer) */
 const callable = [
@@ -89,6 +90,32 @@ export const imageType = (head: Buffer) =>
             ? "image/avif"
             : undefined;
 
+/**
+ * answers with what `work` gives, however long it takes: every `beat` ms a space comes first (JSON allows it), as a
+ * browser gives up on an answer of which nothing comes (Firefox after 5 minutes). Its status is sent by then, so an
+ * error comes as {error} with 200
+ */
+export const answerLate = async (response: ServerResponse, work: Promise<unknown>, beat: number) => {
+  const beats = setInterval(() => {
+    if (response.destroyed) return;
+    if (!response.headersSent) {
+      response.writeHead(200, {"Content-Type": "application/json", "Cache-Control": "no-store"});
+    }
+    response.write(" ");
+  }, beat);
+  try {
+    const value = await work;
+    if (!response.headersSent) return answer(response, 200, {value});
+    response.end(JSON.stringify({value}));
+  } catch (error) {
+    if (!response.headersSent) throw error;
+    response.end(JSON.stringify({error: toError(error).message}));
+  } finally {
+    clearInterval(beats);
+  }
+  return true;
+};
+
 const sendFile = async (response: ServerResponse, path: string, headers: Record<string, string>) => {
   const file = await fs.open(path).catch(() => undefined);
   if (!file) return answer(response, 404, {error: "no such file"});
@@ -107,8 +134,9 @@ const sendFile = async (response: ServerResponse, path: string, headers: Record<
 
 const exportTypes: Record<ExportFormat, string> = {pdf: "application/pdf", djvu: "image/vnd.djvu"};
 
-/** the routes, with the book in `data`/book (the checkout's data/, gitignored) and PDFKit's font in `fontPath` */
-export const kociukscanRoutes = (data: string, fontPath: string): Route[] => {
+/** the routes, with the book in `data`/book (the checkout's data/, gitignored) and PDFKit's font in `fontPath`;
+ * `beat`: how often something is sent where there is nothing to say (ms) */
+export const kociukscanRoutes = (data: string, fontPath: string, beat = HEARTBEAT_MS): Route[] => {
   const dataPath = join(data, "book");
   const uploads = join(data, "uploads");
   const exports = join(data, "exports");
@@ -121,7 +149,7 @@ export const kociukscanRoutes = (data: string, fontPath: string): Route[] => {
   };
   setInterval(() => {
     for (const response of listening) response.write(": still here\n\n");
-  }, HEARTBEAT_MS).unref();
+  }, beat).unref();
 
   const service: Promise<Service> = createService({
     dataPath,
@@ -132,6 +160,7 @@ export const kociukscanRoutes = (data: string, fontPath: string): Route[] => {
       return join(exports, `Book.${format}`);
     },
   });
+  service.catch(() => undefined); // said by each call, which awaits it
 
   const call: Route = async (request, response, url) => {
     const name = url.pathname.match(/^\/api\/call\/(\w+)$/)?.[1];
@@ -155,13 +184,14 @@ export const kociukscanRoutes = (data: string, fontPath: string): Route[] => {
       return answer(response, 400, {error: "a scanner's name"});
     }
     const endpoint = (await service)[name as (typeof callable)[number]] as (...args: unknown[]) => unknown;
-    const value = await endpoint(...args);
-    if (name === "exportBook" && value) {
+    const work = async () => {
+      const value = await endpoint(...args);
+      if (name !== "exportBook" || !value) return value;
       // where it is on this computer is not the page's: it downloads it by name
       const {file, bytes, pages} = value as {file: string; bytes: number; pages: number};
-      return answer(response, 200, {value: {file, bytes, pages}});
-    }
-    return answer(response, 200, {value});
+      return {file, bytes, pages};
+    };
+    return answerLate(response, work(), beat);
   };
 
   const events: Route = (request, response, url) => {
@@ -184,6 +214,9 @@ export const kociukscanRoutes = (data: string, fontPath: string): Route[] => {
     if (request.method !== "POST") return answer(response, 405, {error: "POST"});
     // its kind is its extension (src/backend/import.ts); the rest of the name is not used
     const extension = extensionOf(url.searchParams.get("name") ?? "");
+    const {importFiles, importStops} = await service;
+    // stopped while the file comes: not imported
+    const stops = importStops();
     await fs.mkdir(uploads, {recursive: true});
     const path = join(uploads, `${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`);
     try {
@@ -193,9 +226,8 @@ export const kociukscanRoutes = (data: string, fontPath: string): Route[] => {
         if ((error as Error).message === "too big") return answer(response, 413, {error: "too big"});
         throw error;
       }
-      return answer(response, 200, {
-        value: await (await service).importFiles([path], url.searchParams.get("from") === "camera" ? "camera" : "file"),
-      });
+      const from = url.searchParams.get("from") === "camera" ? "camera" : "file";
+      return await answerLate(response, importFiles([path], from, stops), beat);
     } finally {
       await fs.rm(path, {force: true});
     }
