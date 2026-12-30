@@ -1,7 +1,7 @@
 // The command-line programs the app runs: DjVuLibre (DjVu export and import) and Poppler (PDF import).
 import {execFile} from "node:child_process";
 import {constants, promises as fs} from "node:fs";
-import {basename, delimiter, join} from "node:path";
+import {basename, delimiter, dirname, join} from "node:path";
 import {promisify} from "node:util";
 import {has, toError} from "../native/utils.ts";
 
@@ -37,6 +37,9 @@ const install = {
   pdf:
     "Poppler's tools. Install them and try again: sudo apt install poppler-utils (Linux), brew install poppler " +
     "(macOS) or Poppler for Windows.",
+  sane:
+    "SANE's scanimage. Install it and try again: sudo apt install sane-utils (Linux) or brew install sane-backends " +
+    "(macOS).",
 };
 
 /** each tool's path, or an error saying what `what` needs and how to install it */
@@ -45,6 +48,14 @@ export const findTools = async <N extends string>(names: N[], what: string, from
   const missing = names.filter((_, i) => !paths[i]);
   if (missing.length) throw new Error(`${what} needs ${install[from]} (Missing: ${missing.join(", ")}.)`);
   return Object.fromEntries(names.map((name, i) => [name, paths[i] as string])) as Record<N, string>;
+};
+
+/** scanimage where scanner-to-buffer, which runs it by its name, finds it: run without it, it ends the whole process */
+export const needScanimage = async () => {
+  if (process.platform === "win32") return; // WIA there
+  const {scanimage} = await findTools(["scanimage"], "Scanning", "sane");
+  const [path, dir] = [process.env.PATH ?? "", dirname(scanimage)];
+  if (!path.split(delimiter).includes(dir)) process.env.PATH = `${path}${delimiter}${dir}`;
 };
 
 const execFileAsync = promisify(execFile);

@@ -72,3 +72,21 @@ test(
     await service.saved();
   },
 );
+
+test("no scanimage on the computer: an error that says so, not the end of the process", {skip}, async () => {
+  const was = process.env.PATH;
+  process.env.PATH = dir;
+  try {
+    const service = await createService({
+      dataPath: join(dir, "no-scanner"),
+      fontPath: "",
+      send: () => {},
+      exportTo: () => Promise.resolve(undefined),
+    });
+    await assert.rejects(service.listDevices(), /sane-utils/);
+    await assert.rejects(service.scanOne(), /sane-utils/);
+    await service.saved();
+  } finally {
+    process.env.PATH = was;
+  }
+});

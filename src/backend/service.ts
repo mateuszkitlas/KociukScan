@@ -13,6 +13,7 @@ import {exportBook} from "./export.ts";
 import {jsonFile} from "./files.ts";
 import {importFiles} from "./import.ts";
 import {createMissingCopies, savePage} from "./pages.ts";
+import {needScanimage} from "./tools.ts";
 
 export interface ServiceHost {
   /** where the book (book.json) and its pages' images are kept */
@@ -24,6 +25,8 @@ export interface ServiceHost {
   /** where an export is written (undefined: none, cancelled) */
   exportTo: (format: ExportFormat) => Promise<string | undefined>;
 }
+
+type ImportSent = {stops?: number; name?: string};
 
 export const createService = async (host: ServiceHost) => {
   const {dataPath} = host;
@@ -61,6 +64,7 @@ export const createService = async (host: ServiceHost) => {
   /** an image from the computer's scanner, and the resolution it was scanned at */
   const scan = async (device?: string) => {
     const dpi = state.book.dpi;
+    if (process.platform === "linux") await needScanimage(); // elsewhere it scans another way, or not at all
     try {
       return {image: await STB.scan({dpi, format: "png", device}), dpi};
     } catch (e) {
@@ -103,10 +107,12 @@ export const createService = async (host: ServiceHost) => {
   return {
     init: async () => ({tmpPath: dataPath, book: state.book, rev, scanningMany: state.scanningMany}),
     /** the files' pages (paths on this computer), each told to the pages as it comes; those that came. `stops`:
-     * `importStops` when it began, when that was before this call (a file sent first) */
-    importFiles: (paths: string[], from: ImportSource = "file", stops = state.importStops) =>
+     * `importStops` when it began, when that was before this call (a file sent first); `name`: the user's name of the
+     * file, where the path is not (a file sent) */
+    importFiles: (paths: string[], from: ImportSource = "file", {stops = state.importStops, name}: ImportSent = {}) =>
       importFiles(paths, {
         tmpPath: dataPath,
+        name,
         dpi: state.book.dpi,
         // a camera's photo is not what "Stop importing" (another page's, maybe) is about
         aborted: () => from !== "camera" && state.importStops !== stops,
@@ -158,7 +164,11 @@ export const createService = async (host: ServiceHost) => {
             aborted: () => state.abortExport,
             progress: (done) => broadcast("exportProgress", done),
           },
-          host.exportTo,
+          async (format) => {
+            const path = await host.exportTo(format);
+            broadcast("exportProgress", 0); // begun only now: the user may have been long choosing where
+            return path;
+          },
         );
         if (written) tally({[format]: 1, exportedPages: written.pages});
         return written;
@@ -167,7 +177,10 @@ export const createService = async (host: ServiceHost) => {
       }
     },
     abortExport: () => void (state.abortExport = true),
-    listDevices: () => STB.list(),
+    listDevices: async () => {
+      await needScanimage();
+      return STB.list();
+    },
     /** what was done, counted */
     stats: (): Stats => stats,
     /**

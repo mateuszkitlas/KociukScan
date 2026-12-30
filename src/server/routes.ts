@@ -212,8 +212,9 @@ export const kociukscanRoutes = (data: string, fontPath: string, beat = HEARTBEA
   const upload: Route = async (request, response, url) => {
     if (url.pathname !== "/api/import") return false;
     if (request.method !== "POST") return answer(response, 405, {error: "POST"});
-    // its kind is its extension (src/backend/import.ts); the rest of the name is not used
-    const extension = extensionOf(url.searchParams.get("name") ?? "");
+    // its kind is its extension (src/backend/import.ts); the rest of the name is only shown
+    const name = url.searchParams.get("name") ?? "";
+    const extension = extensionOf(name);
     const {importFiles, importStops} = await service;
     // stopped while the file comes: not imported
     const stops = importStops();
@@ -227,7 +228,7 @@ export const kociukscanRoutes = (data: string, fontPath: string, beat = HEARTBEA
         throw error;
       }
       const from = url.searchParams.get("from") === "camera" ? "camera" : "file";
-      return await answerLate(response, importFiles([path], from, stops), beat);
+      return await answerLate(response, importFiles([path], from, {stops, name}), beat);
     } finally {
       await fs.rm(path, {force: true});
     }

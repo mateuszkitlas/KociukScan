@@ -39,13 +39,13 @@ const endpoints = async (app: Electron.App) => {
   return {
     ...service,
     /** a file the page made, which is nowhere on this computer (a camera's photo), imported: written into a folder of
-     * its own a moment, by its kind (the name's extension; the rest of it not used) */
+     * its own a moment, by its kind (the name's extension; the rest of it only shown) */
     importBytes: async (name: string, bytes: Uint8Array, from: ImportSource = "file") => {
       const dir = await fs.mkdtemp(join(tmpdir(), "kociukscan-made-"));
       try {
         const path = join(dir, `made.${extensionOf(name)}`);
         await fs.writeFile(path, bytes);
-        return await service.importFiles([path], from);
+        return await service.importFiles([path], from, {name});
       } finally {
         await fs.rm(dir, {recursive: true, force: true});
       }
