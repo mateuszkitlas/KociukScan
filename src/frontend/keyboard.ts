@@ -6,11 +6,14 @@ import {useLatest} from "../../kit/ui/useLatest.ts";
 import {deletePage, run} from "./actions.ts";
 import type {StatePair} from "./state.ts";
 
-/** a key the focused element has for itself (a field, a slider), or anything while a dialog is open */
+/** what is over the page while it is open: a dialog, the main menu, a list to choose from, the camera */
+const OVER = '[role="dialog"][aria-modal="true"], dialog[open], [role="menu"], [data-area="camera"]';
+
+/** a key the focused element has for itself (a field, a slider), or anything while something is open over the page */
 const taken = (event: KeyboardEvent) =>
   event.defaultPrevented ||
   (event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [contenteditable]")) ||
-  document.querySelector('[role="dialog"][aria-modal="true"]') !== null;
+  document.querySelector(OVER) !== null;
 
 /**
  * Keyboard shortcuts listed in the README. Holding an arrow repeats it; D and Delete do not. `off`: no key heard
@@ -22,7 +25,9 @@ export const useKeyboardShortcuts = ({state, set}: StatePair, off = false) => {
     if (off) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (taken(event)) return;
-      const {code, shiftKey, ctrlKey, repeat} = event;
+      const {code, shiftKey, ctrlKey, altKey, metaKey, repeat} = event;
+      // the browser's own: Alt+Left goes back, Ctrl+D keeps a bookmark
+      if (altKey || metaKey || (ctrlKey && code === "KeyD")) return;
       const step = ctrlKey ? 5 : 1;
       // the arrows are the page's, not a scroll of the page list (whose page has the focus once pressed)
       if (code.startsWith("Arrow")) event.preventDefault();

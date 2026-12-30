@@ -21,12 +21,14 @@ type Props = {
   height: number;
   contrast: number;
   set: SetState;
+  /** a page pressed, the one shown already too */
+  onChoose?: () => void;
 };
 
 /** the largest a page is drawn in the list */
 const BOX = 100;
 
-const MiniPageView = ({page, src, fallbackSrc, width, height, contrast, set}: Props) => {
+const MiniPageView = ({page, src, fallbackSrc, width, height, contrast, set, onChoose}: Props) => {
   const scale = calcScale({width: BOX, height: BOX}, {width, height});
   const button = useRef<HTMLButtonElement>(null);
   // the arrow keys move to a page that may be out of sight
@@ -43,7 +45,10 @@ const MiniPageView = ({page, src, fallbackSrc, width, height, contrast, set}: Pr
       data-current={page.current || undefined}
       aria-current={page.current || undefined}
       title={`${name}. Drag: to another place`}
-      onClick={() => set({cPageIdx: page.idx})}
+      onClick={() => {
+        set({cPageIdx: page.idx});
+        onChoose?.();
+      }}
     >
       <div style={{width: width * scale, height: height * scale, overflow: "hidden"}}>
         <div style={{transform: `scale(${scale})`}}>
@@ -84,8 +89,8 @@ const MiniPage = memo(
   ({page: a, ...restA}, {page: b, ...restB}) => shallowEqual(a, b) && shallowEqual(restA, restB),
 );
 
-/** `wide`: the whole width (a phone's), the pages in rows */
-export const PageList = ({state, set, wide}: StatePair & {wide?: boolean}) => (
+/** `wide`: the whole width (a phone's), the pages in rows; `onChoose`: a page pressed (always the same function) */
+export const PageList = ({state, set, wide, onChoose}: StatePair & {wide?: boolean; onChoose?: () => void}) => (
   <nav className={styles.list} aria-label="Pages" data-area="pages" data-wide={wide || undefined}>
     <DragGrid
       keys={state.fullPages.map((p) => `${p.id}-${p.idx}`)}
@@ -101,6 +106,7 @@ export const PageList = ({state, set, wide}: StatePair & {wide?: boolean}) => (
             height={state.book.height}
             contrast={mergeColor(p, state.book).contrast}
             set={set}
+            onChoose={onChoose}
           />
         );
       }}

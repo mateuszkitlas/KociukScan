@@ -1,6 +1,7 @@
 // What the toolbar, the settings and the keys do with the book: scanning (with the computer's scanner, or with a
 // camera: a phone's, a computer's), importing, deleting, exporting.
 import {count, formatTime} from "../../kit/client/format.ts";
+import {holdPage} from "../../kit/client/devReload.ts";
 import {askConfirm} from "../../kit/ui/ask.ts";
 import {isPhone} from "../../kit/ui/device.ts";
 import {replacePage, type PageAt} from "../native/state.ts";
@@ -117,13 +118,19 @@ export const pickFiles = (accept: string) =>
 
 /** the files' pages, added as they come (none given: chosen first) */
 export const importFiles = async (set: SetState, given?: File[]) => {
-  const files = given ?? (await pickFiles(IMPORTED));
-  if (!files.length) return;
-  set({kind: "importing", done: 0, total: 0, startedAt: Date.now()});
+  // back from the picker, a page with new code waiting would load it, and the files chosen would be gone
+  const release = holdPage({soft: true});
   try {
-    await set.upload(files);
+    const files = given ?? (await pickFiles(IMPORTED));
+    if (!files.length) return;
+    set({kind: "importing", done: 0, total: 0, startedAt: Date.now()});
+    try {
+      await set.upload(files);
+    } finally {
+      set({kind: "nothing"});
+    }
   } finally {
-    set({kind: "nothing"});
+    release();
   }
 };
 

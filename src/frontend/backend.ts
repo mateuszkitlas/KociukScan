@@ -1,6 +1,7 @@
 // The computer the page works with, and how it reaches it: the Electron app's main process (its preload's bridge,
 // src/backend/preload.ts), or the launcher's server (the API under the app's prefix, src/server/routes.ts). Both
 // run the same service (src/backend/service.ts); this hides which.
+import {holdPage} from "../../kit/client/devReload.ts";
 import {download} from "../../kit/client/download.ts";
 import {apiUrl, appHeaders, appName, serverReady, watchServer} from "../../kit/client/server.ts";
 import type {MainEndpoints} from "../backend/endpoints.ts";
@@ -128,12 +129,17 @@ const webBackend = (): Backend => {
     importFiles: async (files, from = "file") => {
       const pages: Page[] = [];
       const stops = importStops;
-      // one after another: the pages come in the files' order. The browser sends each from its disk as it goes.
-      for (const file of files) {
-        // each file is an import of its own to the service, which stops only the one it is at
-        if (importStops !== stops) break;
-        const path = `/api/import?name=${encodeURIComponent(file.name)}${from === "camera" ? "&from=camera" : ""}`;
-        pages.push(...((await post(path, {headers: appHeaders(), body: file})) as Page[]));
+      const release = holdPage(); // left or loaded again, it would send no more
+      try {
+        // one after another: the pages come in the files' order. The browser sends each from its disk as it goes.
+        for (const file of files) {
+          // each file is an import of its own to the service, which stops only the one it is at
+          if (importStops !== stops) break;
+          const path = `/api/import?name=${encodeURIComponent(file.name)}${from === "camera" ? "&from=camera" : ""}`;
+          pages.push(...((await post(path, {headers: appHeaders(), body: file})) as Page[]));
+        }
+      } finally {
+        release();
       }
       return pages;
     },

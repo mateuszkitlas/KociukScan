@@ -38,6 +38,7 @@ export const useKociukState = ({scanningMany, ...props}: InitProps) => {
   const [state, set] = usePartialState(
     satisfies<StateCommon>({
       allowPageResize: false,
+      sending: 0,
       // a phone scans with its camera
       device: isPhone() && hasCamera() ? CAMERA : undefined,
       ...props,

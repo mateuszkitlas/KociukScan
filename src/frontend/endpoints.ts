@@ -3,6 +3,7 @@
 import {useEffect} from "react";
 import type {ImportProgress} from "../backend/import.ts";
 import type {Book, Page} from "../native/types.ts";
+import {indexNow} from "../native/state.ts";
 import type {AnyFun, SRecord} from "../native/utils.ts";
 import {run} from "./actions.ts";
 import {backend} from "./backend.ts";
@@ -41,7 +42,12 @@ const takeBook = (set: SetState, {book, rev}: Sent) => {
   heard = rev;
   unsent = undefined;
   synced = JSON.stringify(book);
-  set({book, rev});
+  // the page shown stays the one shown, wherever it is by now
+  set(({book: before, cPageIdx, perspective}) => {
+    const shown = cPageIdx === undefined ? undefined : before.pages[cPageIdx];
+    const idx = shown && cPageIdx !== undefined ? indexNow(book.pages, {id: shown.id, idx: cPageIdx}) : -1;
+    return {book, rev, cPageIdx: idx < 0 ? undefined : idx, perspective: idx >= 0 && perspective};
+  });
 };
 
 /** books sent one at a time and only the newest, so that an older one never comes after it */
@@ -85,9 +91,9 @@ const refresh = (set: SetState) =>
   run(
     set.invoke("init").then(({scanningMany, ...now}) => {
       takeScanning(set, scanningMany);
-      if (now.rev > heard) takeBook(set, now);
-      // a change that did not reach the service, which has no newer one: sent now
-      else if (!synced) set(({book}) => ({book: {...book}}));
+      // a change that did not reach the service: sent now, and if another page changed the book since, its book comes back
+      if (!synced) set(({book}) => ({book: {...book}}));
+      else if (now.rev > heard) takeBook(set, now);
     }),
   );
 
@@ -114,7 +120,10 @@ const endpoints = (set: SetState) =>
     },
     /** the computer's scanner has stopped scanning many */
     scanningMany: (many: boolean) => takeScanning(set, many),
-    exportProgress: (processedPages: number) => set((rs) => (rs.kind === "exporting" ? {...rs, processedPages} : {})),
+    exportProgress: (processedPages: number) =>
+      set((rs) =>
+        rs.kind === "exporting" ? {...rs, processedPages, startedAt: processedPages ? rs.startedAt : Date.now()} : {},
+      ),
     importProgress: ({file, done, total}: ImportProgress) =>
       set((rs) =>
         rs.kind === "importing"

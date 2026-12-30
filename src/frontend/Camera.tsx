@@ -9,6 +9,7 @@
 // camera app, which a file field opens: the shutter here opens it, for "many" once per page.
 import {useEffect, useRef, useState} from "react";
 import {createPortal} from "react-dom";
+import {holdPage} from "../../kit/client/devReload.ts";
 import {keepAwake} from "../../kit/client/wakeLock.ts";
 import {tell} from "../../kit/ui/ask.ts";
 import {IconButton} from "../../kit/ui/Button.tsx";
@@ -16,6 +17,7 @@ import {useLatest} from "../../kit/ui/useLatest.ts";
 import {replacePage} from "../native/state.ts";
 import {toError} from "../native/utils.ts";
 import {canStream} from "./actions.ts";
+import {backend} from "./backend.ts";
 import {ASKED, CAMERA, cameraConstraints} from "./cameras.ts";
 import {beep} from "./endpoints.ts";
 import type {SetState, StatePair} from "./state.ts";
@@ -31,7 +33,8 @@ const atLargest = async (track: MediaStreamTrack) => {
   await track.applyConstraints({width: {ideal: side}, height: {ideal: side}}).catch(() => undefined);
 };
 
-type Photographer = {take: () => Promise<Blob>; size: string};
+/** `live`: the camera gives its picture now (not taken by another app, nor unplugged) */
+type Photographer = {take: () => Promise<Blob>; size: string; live: () => boolean};
 
 /** how photos are taken: the larger of the camera's own still photo, where the browser takes one (Chrome's
  * ImageCapture: on a phone at the camera's full resolution, larger than its picture), and a frame of its picture */
@@ -39,6 +42,7 @@ const photographer = async (track: MediaStreamTrack, video: HTMLVideoElement): P
   const sized = (width = 0, height = 0) =>
     width && height ? `${width}×${height} (${((width * height) / 1e6).toFixed(1)} MP)` : "";
   const framed = () => frame(video);
+  const live = () => track.readyState === "live" && !track.muted;
   const {width = 0, height = 0} = track.getSettings();
   if (typeof ImageCapture === "function") {
     try {
@@ -49,12 +53,13 @@ const photographer = async (track: MediaStreamTrack, video: HTMLVideoElement): P
         return {
           take: () => capture.takePhoto(largest).catch(framed),
           size: sized(largest.imageWidth, largest.imageHeight),
+          live,
         };
     } catch {
       // frames of the picture instead
     }
   }
-  return {take: framed, size: sized(width, height)};
+  return {take: framed, size: sized(width, height), live};
 };
 
 /** the picture's frame as it is now, at its full size */
@@ -72,16 +77,19 @@ const frame = (video: HTMLVideoElement): Promise<Blob> => {
   );
 };
 
+/** the photos on their way, those of a camera closed since too */
+let uploads = Promise.resolve();
+
 /** photos sent to the computer one after another (the pages come in the order they were taken), counted */
-const useSend = (set: SetState, camera: Mode) => {
+const useSend = (set: SetState, camera: Mode, sending: number) => {
   const [taken, setTaken] = useState(0);
-  const [sending, setSending] = useState(0);
-  const uploads = useRef(Promise.resolve());
   const send = (file: File) => {
     beep();
     setTaken((n) => n + 1);
-    setSending((n) => n + 1);
-    uploads.current = uploads.current.then(async () => {
+    set((rs) => ({sending: rs.sending + 1}));
+    // left or loaded again, the page would lose it (Electron's window would not close, with no question)
+    const release = backend().kind === "web" ? holdPage() : undefined;
+    uploads = uploads.then(async () => {
       try {
         const [page] = await set.upload([file], "camera");
         const was = camera.replace;
@@ -89,7 +97,8 @@ const useSend = (set: SetState, camera: Mode) => {
       } catch {
         // told by upload
       } finally {
-        setSending((n) => n - 1);
+        set((rs) => ({sending: rs.sending - 1}));
+        release?.();
       }
     });
   };
@@ -117,7 +126,7 @@ const LiveCamera = ({state, set, close}: StatePair & {close: () => void}) => {
   const [shooter, setShooter] = useState<Photographer>();
   const [auto, setAuto] = useState(camera.mode === "many");
   const [left, setLeft] = useState<number>();
-  const {send, counted} = useSend(set, camera);
+  const {send, counted} = useSend(set, camera, state.sending);
   const done = useLatest(close);
   const device = state.device ?? CAMERA;
 
@@ -132,12 +141,21 @@ const LiveCamera = ({state, set, close}: StatePair & {close: () => void}) => {
         const [track] = opened.getVideoTracks();
         const element = video.current;
         if (gone || !track || !element) return opened.getTracks().forEach((t) => t.stop());
+        track.addEventListener("ended", () => {
+          if (gone) return;
+          void tell("The camera stopped: unplugged, or taken by another app.", {title: "Camera"});
+          done.current();
+        });
         await atLargest(track);
         element.srcObject = opened;
         const taker = await photographer(track, element);
+        // no photo before the first frame of its picture
+        if (element.readyState < HTMLMediaElement.HAVE_CURRENT_DATA)
+          await new Promise((shown) => element.addEventListener("loadeddata", shown, {once: true}));
         if (!gone) setShooter(taker);
       })
       .catch((e) => {
+        if (gone) return;
         void tell(`The camera did not open: ${toError(e).message}`, {title: "Camera"});
         done.current();
       });
@@ -149,9 +167,19 @@ const LiveCamera = ({state, set, close}: StatePair & {close: () => void}) => {
     };
   }, [done, device]);
 
+  // one photo at a time: a second press while the camera takes one would add the page twice
+  const taking = useRef(false);
   const take = useLatest(async () => {
-    if (!shooter) return;
-    send(new File([await shooter.take()], `photo-${Date.now()}.jpg`, {type: "image/jpeg"}));
+    if (!shooter || taking.current) return;
+    taking.current = true;
+    try {
+      send(new File([await shooter.take()], `photo-${Date.now()}.jpg`, {type: "image/jpeg"}));
+    } catch (e) {
+      setAuto(false);
+      return void tell(`The photo was not taken: ${toError(e).message}`, {title: "Camera"});
+    } finally {
+      taking.current = false;
+    }
     if (camera.mode === "one") done.current();
   });
 
@@ -162,6 +190,8 @@ const LiveCamera = ({state, set, close}: StatePair & {close: () => void}) => {
     let seconds = delay;
     const shown = setTimeout(() => setLeft(seconds));
     const timer = setInterval(() => {
+      // away from the page, or with the camera taken by another app, only the last picture would be photographed
+      if (document.visibilityState !== "visible" || !shooter.live()) return;
       seconds -= 1;
       if (seconds <= 0) {
         void take.current();
@@ -209,7 +239,7 @@ const LiveCamera = ({state, set, close}: StatePair & {close: () => void}) => {
 const AppCamera = ({state, set, close}: StatePair & {close: () => void}) => {
   const camera = state.camera ?? {mode: "one"};
   const input = useRef<HTMLInputElement>(null);
-  const {send, counted} = useSend(set, camera);
+  const {send, counted} = useSend(set, camera, state.sending);
   const open = () => input.current?.click();
   // at once, in the press that opened this (a browser opens the camera app only for a press, and it is still one)
   useEffect(() => input.current?.click(), []);
@@ -250,6 +280,8 @@ const AppCamera = ({state, set, close}: StatePair & {close: () => void}) => {
 
 export const Camera = (props: StatePair) => {
   const close = () => props.set({kind: "nothing", camera: undefined});
+  // new code would close the camera between two photos, or as the phone's camera app gives one
+  useEffect(() => holdPage({soft: true}), []);
   return createPortal(
     <div className={styles.camera} data-area="camera">
       {canStream() ? <LiveCamera {...props} close={close} /> : <AppCamera {...props} close={close} />}

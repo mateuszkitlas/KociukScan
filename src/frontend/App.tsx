@@ -1,8 +1,8 @@
 // The window: the toolbar, the page list at the left, the current page, the settings' sidebar at the right
 // (its width dragged), the status bar. On a phone (a narrow screen): the toolbar, one of the three (the pages, the
 // page, the settings) as the tabs at the bottom choose, the status bar; the camera over it all while it scans.
-import {useEffect, useState} from "react";
-import {formatBytes} from "../../kit/client/format.ts";
+import {useCallback, useEffect, useState} from "react";
+import {count as counted, formatBytes} from "../../kit/client/format.ts";
 import {Progress} from "../../kit/ui/Button.tsx";
 import {useNarrow} from "../../kit/ui/device.ts";
 import {ResizeEdge} from "../../kit/ui/Split.tsx";
@@ -33,6 +33,8 @@ const AppStatusBar = ({state, narrow}: StatePair & {narrow: boolean}) => {
   if (state.kind === "scanning one") left.push({key: "scan", content: "Scanning…"});
   if (state.kind === "scanning many")
     left.push({key: "scan", content: `Scanning pages, ${state.book.delay} s apart (▷ again stops)`});
+  if (state.sending)
+    left.push({key: "sending", content: `Sending ${counted(state.sending, ["photo", "photos", "photos"])}…`});
   const right: StatusItem[] = [];
   const progress = (key: string, words: string, done: number, total: number, startedAt: number) =>
     right.push({
@@ -107,18 +109,18 @@ const PHONE_TABS: TabItem<PhoneTab>[] = [
  * perspective to mark: shown) */
 const PhoneBody = (statePair: StatePair) => {
   const [tab, setTab] = useState<PhoneTab>("pages");
-  // a page chosen (in the list, or by another way), or its perspective to be marked: the page shown
-  const chosen = statePair.state.cPageIdx;
+  const showPage = useCallback(() => setTab("page"), []);
+  // its perspective to be marked: the page shown
   const marking = !!statePair.state.perspective;
-  const [seen, setSeen] = useState({chosen, marking});
-  if (chosen !== seen.chosen || marking !== seen.marking) {
-    setSeen({chosen, marking});
-    if ((chosen !== undefined && chosen !== seen.chosen) || (marking && !seen.marking)) setTab("page");
+  const [seen, setSeen] = useState(marking);
+  if (marking !== seen) {
+    setSeen(marking);
+    if (marking) setTab("page");
   }
   return (
     <>
       <div className={styles.main}>
-        {tab === "pages" && <PageList {...statePair} wide />}
+        {tab === "pages" && <PageList {...statePair} wide onChoose={showPage} />}
         {tab === "page" && <CurrentPage {...statePair} />}
         {tab === "settings" && <Settings {...statePair} />}
       </div>

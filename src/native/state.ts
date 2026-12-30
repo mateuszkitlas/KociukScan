@@ -10,6 +10,8 @@ export type StateCommon = {
   tmpPath: string;
   cPageIdx?: number;
   book: Book;
+  /** photos taken and not at the computer yet */
+  sending: number;
   /** the last change of the book heard of, by the service's number (service.ts): what the book here has in it */
   rev: number;
   allowPageResize: boolean;
@@ -54,7 +56,7 @@ export const fullPages = (pages: Page[], cPageIdx?: number) => {
 };
 
 /** where the page chosen is by now (−1: gone): found again by its id, as pages may be deleted or moved meanwhile */
-const indexNow = (pages: Page[], was: PageAt) =>
+export const indexNow = (pages: Page[], was: PageAt) =>
   pages[was.idx]?.id === was.id ? was.idx : pages.findIndex((p) => p.id === was.id);
 
 /** The pages without `was` (gone already: as they are). */
@@ -65,10 +67,15 @@ export const removePage = (pages: Page[], was: PageAt) => {
 
 /**
  * The pages with `page` in place of `was`. When `was` is gone, `page` goes at the end, so that the scan is not lost.
+ * The settings go with the old page, but not from the later ones that inherit them: the next of these gets them.
  */
 export const replacePage = (pages: Page[], was: PageAt, page: Page) => {
   // a photographed page is at the end already (the service adds what it imports): only in its place
   const others = pages.filter((p) => p.id !== page.id);
   const idx = indexNow(others, was);
-  return idx < 0 ? [...others, page] : others.with(idx, page);
+  if (idx < 0) return [...others, page];
+  const {props} = others[idx];
+  const heir = others[idx + 2];
+  const pagesNow = others.with(idx, page);
+  return props && heir && !heir.props ? pagesNow.with(idx + 2, {...heir, props}) : pagesNow;
 };
